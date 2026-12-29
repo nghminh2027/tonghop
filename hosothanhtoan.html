@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý & In Hồ Sơ Thanh Toán - CĐ GTVT TW III</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Styling cho bản xem trước văn bản hành chính A4 */
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm 18mm 20mm 25mm; /* Lề chuẩn hành chính: trên 20, phải 18, dưới 20, trái 25 */
+      margin: 0 auto 24px auto;
+      background: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 13pt;
+      line-height: 1.45;
+      color: #000000;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .a4-page table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    .a4-page table.bordered th,
+    .a4-page table.bordered td {
+      border: 1px solid #000000;
+      padding: 5px 6px;
+      vertical-align: middle;
+    }
+
+    .a4-page table.no-border td {
+      border: none;
+      padding: 2px 4px;
+      vertical-align: top;
+    }
+
+    .a4-page .winner-col {
+      background-color: #ecfdf5 !important;
+      font-weight: 700;
+    }
+
+    .doc-line {
+      display: inline-block;
+      border-bottom: 1px solid #000;
+      height: 1px;
+      margin-top: 2px;
+    }
+
+    /* Scrollbar gọn gàng */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* Toast thông báo thay cho alert() */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* In ấn chuẩn A4 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      .a4-page {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 20mm 18mm 20mm 25mm !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .a4-page .winner-col {
+        background-color: #ecfdf5 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .a4-page {
+        width: 100%;
+        min-height: auto;
+        padding: 16px;
+        font-size: 11pt;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH CÔNG CỤ TRÊN CÙNG -->
+  <header class="no-print bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow">
+          TC
+        </div>
+        <div>
+          <h1 class="font-bold text-sm sm:text-base leading-tight">HỒ SƠ THANH TOÁN - CĐ GTVT TW III</h1>
+          <p class="text-xs text-slate-300">Phòng Tổ chức - Hành chính • Tự động tính toán &amp; In chuẩn A4</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="resetToSample()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-700 hover:bg-slate-600 rounded-lg transition flex items-center gap-1.5">
+          <span>↻</span> Tạo mới (Nạp mẫu)
+        </button>
+        <button onclick="exportJSON()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-500 rounded-lg transition flex items-center gap-1.5">
+          <span>⬇</span> Xuất JSON
+        </button>
+        <label class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-amber-600 hover:bg-amber-500 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+          <span>⬆</span> Nhập JSON
+          <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- TABS ĐIỀU HƯỚNG -->
+    <div class="bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
+        <button data-tab="tab-input" onclick="switchTab('tab-input')" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition bg-blue-600 text-white">
+          1. Nhập liệu hồ sơ
+        </button>
+        <button data-tab="tab-suppliers" onclick="switchTab('tab-suppliers')" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+          2. Danh bạ NCC (<span id="supplier-count">0</span>)
+        </button>
+        <button data-tab="tab-config" onclick="switchTab('tab-config')" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+          3. Cấu hình đơn vị
+        </button>
+        <button data-tab="tab-preview" onclick="switchTab('tab-preview')" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+          4. Xem trước &amp; In hồ sơ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+
+    <!-- ==================== TAB 1: NHẬP LIỆU HỒ SƠ ==================== -->
+    <section id="tab-input" class="tab-panel space-y-5">
+
+      <!-- Khối kiểm tra chéo & cảnh báo -->
+      <div id="validation-box" class="rounded-xl p-4 border shadow-sm transition-all"></div>
+
+      <!-- 1. Loại hồ sơ & thông tin chung -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 inline-flex items-center justify-center text-xs font-bold">1</span>
+            Thông tin chung &amp; Các mốc ngày
+          </h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-sm font-medium bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+              <input type="radio" name="dossierType" value="MUA_MOI" onchange="updateField('type', this.value)" class="accent-blue-600" />
+              Mua mới / Thuê dịch vụ
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm font-medium bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+              <input type="radio" name="dossierType" value="SUA_CHUA" onchange="updateField('type', this.value)" class="accent-blue-600" />
+              Sửa chữa
+            </label>
+            <label id="wrap-c22" class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg border border-amber-200 cursor-pointer">
+              <input type="checkbox" id="chk-c22" onchange="updateField('includeC22', this.checked)" class="accent-amber-600" />
+              Đính kèm Giấy báo hỏng (C22-HD)
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tên / Nội dung công việc *</label>
+            <input type="text" id="f-title" oninput="updateField('title', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="VD: Thuê và lắp đặt thiết bị sự kiện..." />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Thuế suất GTGT</label>
+            <select id="f-vatRate" onchange="updateField('vatRate', Number(this.value))" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+              <option value="0">0% (Không thuế)</option>
+              <option value="8">8%</option>
+              <option value="10">10%</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Địa điểm / Chi tiết thực hiện</label>
+            <input type="text" id="f-location" oninput="updateField('location', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: cơ sở 73 Văn Cao, Phường Phú Thọ Hòa, TP.HCM" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Thời gian thực hiện</label>
+            <input type="text" id="f-duration" oninput="updateField('duration', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 30 ngày kể từ ngày ký hợp đồng" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số Quyết định</label>
+            <input type="text" id="f-decisionNo" oninput="updateField('decisionNo', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 125/QĐ-CĐGTVTTWIII" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số Hợp đồng</label>
+            <input type="text" id="f-contractNo" oninput="updateField('contractNo', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 11/2026/AP-GTVT" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Giờ họp xét chọn (Bắt đầu - Kết thúc)</label>
+            <div class="flex gap-2">
+              <input type="text" id="f-meetingStart" oninput="updateField('meetingStart', this.value)" class="w-1/2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="08:30" />
+              <input type="text" id="f-meetingEnd" oninput="updateField('meetingEnd', this.value)" class="w-1/2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="09:30" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 mốc ngày -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-4 pt-4 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">1. Ngày Đề xuất</label>
+            <input type="date" id="f-dateProposal" onchange="updateField('dateProposal', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">2. Ngày Xét chọn</label>
+            <input type="date" id="f-dateSelection" onchange="updateField('dateSelection', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">3. Ngày Quyết định</label>
+            <input type="date" id="f-dateDecision" onchange="updateField('dateDecision', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">4. Ngày Ký HĐ</label>
+            <input type="date" id="f-dateContract" onchange="updateField('dateContract', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">5. Ngày Nghiệm thu</label>
+            <input type="date" id="f-dateAcceptance" onchange="updateField('dateAcceptance', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">6. Ngày Thanh lý</label>
+            <input type="date" id="f-dateLiquidation" onchange="updateField('dateLiquidation', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Thông tin Mẫu C22-HD (chỉ hiện khi bật) -->
+        <div id="c22-fields" class="hidden mt-4 pt-4 border-t border-amber-200 bg-amber-50/60 p-4 rounded-lg">
+          <h3 class="text-xs font-bold text-amber-800 uppercase mb-3">Thông tin Giấy báo hỏng TSCĐ/CCDC (Mẫu C22-HD)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-amber-900 mb-1">Tên tài sản / công cụ báo hỏng</label>
+              <input type="text" id="f-c22Name" oninput="updateC22('name', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">Mã số tài sản</label>
+              <input type="text" id="f-c22Code" oninput="updateC22('code', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">ĐVT / Số lượng</label>
+              <div class="flex gap-2">
+                <input type="text" id="f-c22Unit" oninput="updateC22('unit', this.value)" class="w-1/2 px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" placeholder="Cái" />
+                <input type="number" id="f-c22Qty" oninput="updateC22('qty', this.value)" class="w-1/2 px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" min="1" />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-amber-900 mb-1">Lý do hỏng, mất</label>
+              <input type="text" id="f-c22Reason" oninput="updateC22('reason', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">Ngày báo hỏng</label>
+              <input type="date" id="f-c22Date" onchange="updateC22('date', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">Người lập bảng C22</label>
+              <input type="text" id="f-c22Creator" oninput="updateC22('creator', this.value)" class="w-full px-2.5 py-1.5 text-sm border border-amber-300 rounded-lg bg-white" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Thông tin 3 nhà cung cấp -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 inline-flex items-center justify-center text-xs font-bold">2</span>
+            Thông tin 3 Nhà cung cấp chào giá (NCC 1, NCC 2, NCC 3)
+          </h2>
+          <div class="flex items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-100 px-2.5 py-1 rounded-lg">
+              <input type="checkbox" id="chk-autoWinner" onchange="toggleAutoWinner(this.checked)" class="accent-emerald-600" />
+              Tự động chọn NCC giá thấp nhất
+            </label>
+          </div>
+        </div>
+
+        <div id="suppliers-input-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Render bằng JS -->
+        </div>
+      </div>
+
+      <!-- 3. Bảng chi tiết hạng mục động -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 inline-flex items-center justify-center text-xs font-bold">3</span>
+            Chi tiết hạng mục / hàng hóa &amp; So sánh giá
+          </h2>
+          <button onclick="addItemRow()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition shadow-sm">
+            + Thêm dòng hạng mục
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse min-w-[850px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
+                <th class="border border-slate-200 px-2 py-2 w-10 text-center">STT</th>
+                <th class="border border-slate-200 px-2 py-2 text-left">Nội dung / Tên hàng</th>
+                <th class="border border-slate-200 px-2 py-2 w-20 text-center">ĐVT</th>
+                <th class="border border-slate-200 px-2 py-2 w-20 text-center">SL</th>
+                <th class="border border-slate-200 px-2 py-2 w-32 text-right" id="th-ncc-0">Đơn giá NCC 1</th>
+                <th class="border border-slate-200 px-2 py-2 w-32 text-right" id="th-ncc-1">Đơn giá NCC 2</th>
+                <th class="border border-slate-200 px-2 py-2 w-32 text-right" id="th-ncc-2">Đơn giá NCC 3</th>
+                <th class="border border-slate-200 px-2 py-2 w-28 text-left">Ghi chú</th>
+                <th class="border border-slate-200 px-2 py-2 w-12 text-center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="items-tbody">
+              <!-- Render bằng JS -->
+            </tbody>
+            <tfoot id="items-tfoot" class="bg-slate-50 font-semibold text-sm">
+              <!-- Render bằng JS -->
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tóm tắt bằng chữ -->
+        <div id="winner-summary-bar" class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold text-emerald-700 uppercase">Đơn vị trúng thầu được chọn:</p>
+            <p class="text-sm sm:text-base font-bold text-emerald-900" id="sum-winner-name">—</p>
+          </div>
+          <div class="sm:text-right">
+            <p class="text-lg font-bold text-emerald-700" id="sum-winner-total">0 đồng</p>
+            <p class="text-xs italic text-emerald-800" id="sum-winner-words">Bằng chữ: Không đồng.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="switchTab('tab-preview')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow transition flex items-center gap-2">
+          Xem trước &amp; In trọn bộ hồ sơ →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DANH BẠ NCC ==================== -->
+    <section id="tab-suppliers" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-base font-bold text-slate-800 mb-4">Quản lý Danh bạ Nhà cung cấp (Lưu trên trình duyệt)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5">
+          <input type="hidden" id="dir-edit-id" value="" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tên công ty *</label>
+            <input type="text" id="dir-name" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã số thuế</label>
+            <input type="text" id="dir-tax" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Điện thoại</label>
+            <input type="text" id="dir-phone" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Địa chỉ</label>
+            <input type="text" id="dir-address" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số tài khoản &amp; Ngân hàng</label>
+            <input type="text" id="dir-bank" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Người đại diện</label>
+            <input type="text" id="dir-rep" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ</label>
+            <input type="text" id="dir-role" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" placeholder="Giám đốc" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button onclick="saveDirectorySupplier()" class="px-4 py-1.5 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+              Lưu NCC
+            </button>
+            <button onclick="clearDirectoryForm()" class="px-3 py-1.5 text-sm font-medium bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition">
+              Làm mới
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
+                <th class="border border-slate-200 px-3 py-2 text-left">Tên công ty</th>
+                <th class="border border-slate-200 px-3 py-2 text-left">MST / SĐT</th>
+                <th class="border border-slate-200 px-3 py-2 text-left">Địa chỉ</th>
+                <th class="border border-slate-200 px-3 py-2 text-left">Đại diện</th>
+                <th class="border border-slate-200 px-3 py-2 w-28 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="directory-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CẤU HÌNH ĐƠN VỊ ==================== -->
+    <section id="tab-config" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-base font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Thông tin cố định của Trường / Đơn vị</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tên đơn vị (In hoa)</label>
+            <input type="text" id="cfg-name" oninput="updateConfig('name', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Phòng ban lập hồ sơ</label>
+            <input type="text" id="cfg-dept" oninput="updateConfig('dept', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Địa chỉ</label>
+            <input type="text" id="cfg-address" oninput="updateConfig('address', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã số thuế</label>
+            <input type="text" id="cfg-tax" oninput="updateConfig('tax', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Điện thoại</label>
+            <input type="text" id="cfg-phone" oninput="updateConfig('phone', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số tài khoản &amp; Kho bạc / Ngân hàng</label>
+            <textarea id="cfg-bank" rows="2" oninput="updateConfig('bank', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Đại diện ký HĐ / QĐ</label>
+            <input type="text" id="cfg-repName" oninput="updateConfig('repName', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ người ký</label>
+            <input type="text" id="cfg-repRole" oninput="updateConfig('repRole', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Địa điểm họp mặc định</label>
+            <input type="text" id="cfg-meetingRoom" oninput="updateConfig('meetingRoom', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chữ viết tắt người lưu (VD: Hùng Minh)</label>
+            <input type="text" id="cfg-archiveName" oninput="updateConfig('archiveName', this.value)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <h3 class="text-sm font-bold text-slate-800 mt-6 mb-3 pb-2 border-b border-slate-100">Thành phần tổ xét chọn mặc định</h3>
+        <div id="committee-inputs" class="space-y-2"></div>
+        <button onclick="addCommitteeMember()" class="mt-3 px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+          + Thêm thành viên
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: XEM TRƯỚC & IN ==================== -->
+    <section id="tab-preview" class="tab-panel hidden">
+      <div class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-1.5" id="doc-selector-btns">
+          <button data-doc="all" onclick="selectDoc('all')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white">Tất cả (6 mẫu)</button>
+          <button data-doc="1" onclick="selectDoc('1')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">1. Phiếu đề xuất</button>
+          <button data-doc="2" onclick="selectDoc('2')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">2. BB xét chọn</button>
+          <button data-doc="3" onclick="selectDoc('3')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">3. Quyết định</button>
+          <button data-doc="4" onclick="selectDoc('4')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">4. Hợp đồng</button>
+          <button data-doc="5" onclick="selectDoc('5')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">5. Nghiệm thu</button>
+          <button data-doc="6" onclick="selectDoc('6')" class="doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">6. Thanh lý HĐ</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="printDocs('current')" class="px-4 py-2 text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow transition">
+            🖨 In biểu mẫu đang xem
+          </button>
+          <button onclick="printDocs('all')" class="px-4 py-2 text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow transition">
+            🖨 In toàn bộ hồ sơ
+          </button>
+        </div>
+      </div>
+
+      <div id="print-preview-wrapper" class="overflow-x-auto pb-8">
+        <div id="preview-content"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast-container" class="no-print"></div>
+
+  <script>
+    const STORAGE_KEY_DOSSIER = 'cdgtvt_dossier_v1';
+    const STORAGE_KEY_CONFIG = 'cdgtvt_config_v1';
+    const STORAGE_KEY_DIRECTORY = 'cdgtvt_directory_v1';
+
+    let currentDocView = 'all';
+
+    // Cấu hình mặc định của Trường
+    function getDefaultConfig() {
+      return {
+        name: 'TRƯỜNG CAO ĐẲNG GIAO THÔNG VẬN TẢI TRUNG ƯƠNG III',
+        dept: 'Phòng Tổ chức - Hành chính',
+        address: 'Số 73 Văn Cao, Phường Phú Thọ Hòa, TP. HCM',
+        tax: '0306370738',
+        phone: '028.38605032',
+        bank: '9523.1.1055624, 3714.0.1055624.00000, 3716.1.1055624.00000 tại Kho Bạc Nhà Nước Khu Vực II - Phòng Giao Dịch Số 7. 1731055624 tại Ngân hàng Vietcombank - CN Phú Thọ Hoà.',
+        repName: 'Dương Thế Anh',
+        repRole: 'Hiệu trưởng',
+        meetingRoom: 'Phòng hội thảo',
+        archiveName: 'Hùng Minh',
+        committee: [
+          { honorific: 'Ông', name: 'Dương Thế Anh', role: 'Hiệu trưởng', note: 'Chủ trì' },
+          { honorific: 'Ông', name: 'Hoàng Văn Hùng', role: 'Trưởng phòng TC-HC', note: 'Thành viên' },
+          { honorific: 'Bà', name: 'Lương Thị Hiền', role: 'Phó Trưởng phòng TC-HC', note: 'Thành viên' },
+          { honorific: 'Ông', name: 'Nguyễn Hùng Minh', role: 'Nhân viên', note: 'Thư ký / Người đề xuất / Nghiệm thu' }
+        ]
+      };
+    }
+
+    // Dữ liệu mẫu ban đầu (đồng bộ 18.360.000đ)
+    function getSampleDossier() {
+      return {
+        type: 'MUA_MOI',
+        includeC22: false,
+        title: 'Thuê và thực hiện lắp đặt thiết bị sự kiện (gồm: dù che 2 đỉnh, Quạt công nghiệp treo và Đèn pha led 100w)',
+        location: 'ngày 13/11/2026 và ngày 14/11/2026 tại cơ sở 73 Văn Cao, Phường Phú Thọ Hòa, TP.HCM',
+        duration: '30 ngày kể từ ngày hợp đồng được ký kết',
+        vatRate: 8,
+        decisionNo: '/QĐ-CĐGTVTTWIII',
+        contractNo: '11/2026/AP-GTVT',
+        meetingStart: '08:30',
+        meetingEnd: '09:30',
+        dateProposal: '',
+        dateSelection: '',
+        dateDecision: '',
+        dateContract: '',
+        dateAcceptance: '',
+        dateLiquidation: '',
+        autoWinner: true,
+        selectedWinnerIndex: 0,
+        c22: {
+          name: 'Máy lạnh Mitsubishi (phòng A405 cs 189)',
+          code: 'TS.2022.5.1364',
+          unit: 'Cái',
+          qty: 1,
+          reason: 'Bị hư hỏng',
+          date: '2026-04-10',
+          creator: 'Biện Thị Loan'
+        },
+        suppliers: [
+          {
+            name: 'Công Ty TNHH Sản Xuất Cơ Khí Xây Dựng An Phú',
+            address: '70/229 Đường Tân Kỳ Tân Quý, Khu Phố 3, P. Tân Sơn Nhì, TP. HCM',
+            tax: '0314567890',
+            phone: '0909123456',
+            bank: '0421000402867 - Ngân hàng Vietcombank – CN Hùng Vương',
+            rep: 'Trần Quang Vũ',
+            role: 'Giám đốc'
+          },
+          {
+            name: 'Công Ty TNHH Tổ Chức Sự Kiện Minh Phát',
+            address: '124 Âu Cơ, P. Tân Thành, Q. Tân Phú, TP. HCM',
+            tax: '0315234567',
+            phone: '0908234567',
+            bank: '1900201123456 - Ngân hàng ACB – CN Tân Phú',
+            rep: 'Lê Minh Phát',
+            role: 'Giám đốc'
+          },
+          {
+            name: 'Công Ty TNHH Thương Mại Dịch Vụ Hoàng Nam',
+            address: '45 Lũy Bán Bích, P. Tân Thới Hòa, Q. Tân Phú, TP. HCM',
+            tax: '0316345678',
+            phone: '0913345678',
+            bank: '0071001234567 - Ngân hàng Vietcombank – CN TP.HCM',
+            rep: 'Phạm Hoàng Nam',
+            role: 'Giám đốc'
+          }
+        ],
+        items: [
+          { name: 'Dù che 2 đỉnh', unit: 'cây', qty: 2, p1: 6500000, p2: 7000000, p3: 7200000, note: '' },
+          { name: 'Quạt công nghiệp treo', unit: 'cây', qty: 16, p1: 150000, p2: 160000, p3: 170000, note: '' },
+          { name: 'Đèn pha led 100w', unit: 'Bóng', qty: 16, p1: 100000, p2: 110000, p3: 120000, note: '' }
+        ]
+      };
+    }
+
+    function getDefaultDirectory() {
+      return getSampleDossier().suppliers.map((s, idx) => ({ ...s, id: 'sup_' + (idx + 1) }));
+    }
+
+    let config = JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || 'null') || getDefaultConfig();
+    let dossier = JSON.parse(localStorage.getItem(STORAGE_KEY_DOSSIER) || 'null') || getSampleDossier();
+    let directory = JSON.parse(localStorage.getItem(STORAGE_KEY_DIRECTORY) || 'null') || getDefaultDirectory();
+
+    // Chạy 1 lần: xóa ngày và số quyết định đã lưu từ bản cũ trên trình duyệt
+    if (!localStorage.getItem('hoso_blank_dates_v1')) {
+      ['dateProposal', 'dateSelection', 'dateDecision', 'dateContract', 'dateAcceptance', 'dateLiquidation']
+        .forEach(k => dossier[k] = '');
+      dossier.decisionNo = (dossier.decisionNo || '').replace(/^[\s\d]+(?=\/)/, '') || '/QĐ-CĐGTVTTWIII';
+      localStorage.setItem(STORAGE_KEY_DOSSIER, JSON.stringify(dossier));
+      localStorage.setItem('hoso_blank_dates_v1', '1');
+    }
+
+    function saveAllState() {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+      localStorage.setItem(STORAGE_KEY_DOSSIER, JSON.stringify(dossier));
+      localStorage.setItem(STORAGE_KEY_DIRECTORY, JSON.stringify(directory));
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'error' ? 'bg-red-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-900';
+      el.className = `${color} text-white text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-lg transition-all duration-300`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // Định dạng tiền VN
+    function fmtMoney(n) {
+      const num = Math.round(Number(n) || 0);
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Chuyển số sang chữ tiếng Việt chuẩn
+    function readThreeDigits(num, showZeroHundred) {
+      const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+      const tram = Math.floor(num / 100);
+      const chuc = Math.floor((num % 100) / 10);
+      const donvi = num % 10;
+      let res = '';
+
+      if (tram > 0 || showZeroHundred) {
+        res += digits[tram] + ' trăm ';
+      }
+      if (chuc > 1) {
+        res += digits[chuc] + ' mươi ';
+        if (donvi === 1) res += 'mốt ';
+        else if (donvi === 5) res += 'lăm ';
+        else if (donvi > 0) res += digits[donvi] + ' ';
+      } else if (chuc === 1) {
+        res += 'mười ';
+        if (donvi === 5) res += 'lăm ';
+        else if (donvi > 0) res += digits[donvi] + ' ';
+      } else if (donvi > 0) {
+        if (tram > 0 || showZeroHundred) res += 'lẻ ';
+        res += digits[donvi] + ' ';
+      }
+      return res;
+    }
+
+    function numberToVietnameseWords(amount) {
+      let n = Math.round(Math.abs(Number(amount) || 0));
+      if (n === 0) return 'Không đồng';
+      const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+      const groups = [];
+      while (n > 0) {
+        groups.push(n % 1000);
+        n = Math.floor(n / 1000);
+      }
+      let result = '';
+      for (let i = groups.length - 1; i >= 0; i--) {
+        if (groups[i] > 0) {
+          const showZero = i < groups.length - 1;
+          result += readThreeDigits(groups[i], showZero) + units[i] + ' ';
+        }
+      }
+      result = result.trim().replace(/\s+/g, ' ');
+      return result.charAt(0).toUpperCase() + result.slice(1) + ' đồng';
+    }
+
+    // Định dạng ngày tiếng Việt
+    function fmtDateVN(dateStr) {
+      if (!dateStr) return 'ngày\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0tháng\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0năm 2026';
+      const [y, m, d] = dateStr.split('-');
+      return `ngày ${d} tháng ${m} năm ${y}`;
+    }
+    function fmtDateSlash(dateStr) {
+      if (!dateStr) return '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0/\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0/2026';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // Số quyết định: chưa có số thì chừa khoảng trắng để điền tay
+    function fmtDecisionNo(value) {
+      const v = (value || '').trim() || '/QĐ-CĐGTVTTWIII';
+      return v.startsWith('/') ? '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0' + v : v;
+    }
+
+    // Tính toán tổng tiền cho 3 NCC
+    function calculateTotals() {
+      const totals = [0, 0, 0].map((_, idx) => {
+        const key = 'p' + (idx + 1);
+        const subtotal = dossier.items.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item[key]) || 0), 0);
+        const vat = Math.round(subtotal * (Number(dossier.vatRate) || 0) / 100);
+        return { subtotal, vat, total: subtotal + vat };
+      });
+
+      // Tự động tìm NCC có giá thấp nhất (> 0)
+      if (dossier.autoWinner) {
+        let minIdx = 0;
+        let minVal = Infinity;
+        totals.forEach((t, idx) => {
+          if (t.total > 0 && t.total < minVal) {
+            minVal = t.total;
+            minIdx = idx;
+          }
+        });
+        dossier.selectedWinnerIndex = minIdx;
+      }
+      return { totals, winnerIdx: dossier.selectedWinnerIndex };
+    }
+
+    // Kiểm tra chéo & cảnh báo
+    function renderValidations() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winner = dossier.suppliers[winnerIdx] || {};
+      const issues = [];
+
+      if (!dossier.title.trim()) issues.push({ level: 'error', text: 'Thiếu Tên / Nội dung công việc.' });
+      if (!dossier.decisionNo.trim()) issues.push({ level: 'warning', text: 'Chưa nhập Số Quyết định.' });
+      if (!dossier.contractNo.trim()) issues.push({ level: 'warning', text: 'Chưa nhập Số Hợp đồng.' });
+      if (!winner.tax || !winner.tax.trim()) issues.push({ level: 'error', text: `NCC trúng thầu (${winner.name || 'NCC ' + (winnerIdx + 1)}) đang thiếu Mã số thuế.` });
+      if (!winner.phone || !winner.phone.trim()) issues.push({ level: 'warning', text: `NCC trúng thầu (${winner.name || 'NCC ' + (winnerIdx + 1)}) đang thiếu Số điện thoại.` });
+      if (!winner.bank || !winner.bank.trim()) issues.push({ level: 'warning', text: `NCC trúng thầu đang thiếu Số tài khoản ngân hàng.` });
+      if (totals[winnerIdx].total <= 0) issues.push({ level: 'error', text: 'Tổng giá trị hợp đồng đang bằng 0 đồng.' });
+
+      // Kiểm tra thứ tự ngày logic
+      const dates = [
+        { k: 'dateProposal', label: 'Đề xuất' },
+        { k: 'dateSelection', label: 'Xét chọn' },
+        { k: 'dateDecision', label: 'Quyết định' },
+        { k: 'dateContract', label: 'Hợp đồng' },
+        { k: 'dateAcceptance', label: 'Nghiệm thu' },
+        { k: 'dateLiquidation', label: 'Thanh lý' }
+      ];
+      for (let i = 0; i < dates.length - 1; i++) {
+        const d1 = dossier[dates[i].k];
+        const d2 = dossier[dates[i + 1].k];
+        if (d1 && d2 && d1 > d2) {
+          issues.push({
+            level: 'error',
+            text: `Thứ tự ngày chưa hợp lý: Ngày ${dates[i].label} (${fmtDateSlash(d1)}) đang sau Ngày ${dates[i + 1].label} (${fmtDateSlash(d2)}).`
+          });
+        }
+      }
+
+      const box = document.getElementById('validation-box');
+      if (issues.length === 0) {
+        box.className = 'rounded-xl p-3.5 border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex items-center gap-2';
+        box.innerHTML = '<span>✅</span> <strong>Kiểm tra chéo hợp lệ:</strong> Đầy đủ thông tin, số tiền đồng bộ 100% giữa 6 biểu mẫu và thứ tự ngày tháng chính xác.';
+      } else {
+        const hasErr = issues.some(i => i.level === 'error');
+        box.className = `rounded-xl p-4 border ${hasErr ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900'} text-sm`;
+        box.innerHTML = `<div class="font-bold mb-1.5 flex items-center gap-1.5">${hasErr ? '⚠️ Phát hiện lỗi cần bổ sung trước khi in:' : '💡 Lưu ý kiểm tra:'}</div>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            ${issues.map(i => `<li class="${i.level === 'error' ? 'text-red-700 font-medium' : 'text-amber-800'}">${i.text}</li>`).join('')}
+          </ul>`;
+      }
+    }
+
+    // Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === tabId) {
+          b.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition bg-blue-600 text-white';
+        } else {
+          b.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white';
+        }
+      });
+      if (tabId === 'tab-preview') renderPreview();
+    }
+
+    // Cập nhật trường thông tin chung
+    function updateField(key, val) {
+      dossier[key] = val;
+      if (key === 'type') {
+        document.getElementById('chk-c22').checked = dossier.includeC22;
+        document.getElementById('c22-fields').classList.toggle('hidden', !dossier.includeC22);
+      }
+      if (key === 'includeC22') {
+        document.getElementById('c22-fields').classList.toggle('hidden', !val);
+      }
+      saveAllState();
+      renderTableFooterAndSummary();
+      renderValidations();
+    }
+
+    function updateC22(key, val) {
+      dossier.c22[key] = val;
+      saveAllState();
+    }
+
+    function toggleAutoWinner(checked) {
+      dossier.autoWinner = checked;
+      saveAllState();
+      renderSuppliersInput();
+      renderTableFooterAndSummary();
+      renderValidations();
+    }
+
+    function selectManualWinner(idx) {
+      dossier.autoWinner = false;
+      document.getElementById('chk-autoWinner').checked = false;
+      dossier.selectedWinnerIndex = idx;
+      saveAllState();
+      renderSuppliersInput();
+      renderTableFooterAndSummary();
+      renderValidations();
+    }
+
+    // Render 3 card NCC
+    function renderSuppliersInput() {
+      const { winnerIdx } = calculateTotals();
+      const grid = document.getElementById('suppliers-input-grid');
+      const dirOptions = directory.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+
+      grid.innerHTML = dossier.suppliers.map((s, i) => {
+        const isWinner = i === winnerIdx;
+        return `
+          <div class="rounded-xl border-2 p-3.5 transition ${isWinner ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/40'}">
+            <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b ${isWinner ? 'border-emerald-200' : 'border-slate-200'}">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm ${isWinner ? 'text-emerald-800' : 'text-slate-700'}">NCC ${i + 1}</span>
+                ${isWinner ? '<span class="text-[10px] uppercase font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">Trúng thầu</span>' : ''}
+              </div>
+              <button onclick="selectManualWinner(${i})" class="text-[11px] font-medium px-2 py-0.5 rounded ${isWinner ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700 hover:bg-emerald-100'}">
+                ${isWinner ? 'Đang chọn' : 'Chọn thắng'}
+              </button>
+            </div>
+
+            <div class="flex gap-1.5 mb-2.5">
+              <select onchange="pickSupplierFromDir(${i}, this.value); this.value=''" class="flex-1 text-xs px-2 py-1 border border-slate-300 rounded bg-white outline-none">
+                <option value="">-- Chọn nhanh từ danh bạ --</option>
+                ${dirOptions}
+              </select>
+              <button onclick="saveCurrentToDir(${i})" title="Lưu vào danh bạ NCC" class="text-xs px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded shrink-0">
+                Lưu DB
+              </button>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <input type="text" value="${escapeHtml(s.name)}" oninput="updateSupplier(${i}, 'name', this.value)" placeholder="Tên công ty *" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium" />
+              <input type="text" value="${escapeHtml(s.address)}" oninput="updateSupplier(${i}, 'address', this.value)" placeholder="Địa chỉ" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="text" value="${escapeHtml(s.tax)}" oninput="updateSupplier(${i}, 'tax', this.value)" placeholder="Mã số thuế" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+                <input type="text" value="${escapeHtml(s.phone)}" oninput="updateSupplier(${i}, 'phone', this.value)" placeholder="Điện thoại" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+              </div>
+              <input type="text" value="${escapeHtml(s.bank)}" oninput="updateSupplier(${i}, 'bank', this.value)" placeholder="Số TK & Ngân hàng" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="text" value="${escapeHtml(s.rep)}" oninput="updateSupplier(${i}, 'rep', this.value)" placeholder="Người đại diện" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+                <input type="text" value="${escapeHtml(s.role)}" oninput="updateSupplier(${i}, 'role', this.value)" placeholder="Chức vụ" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateSupplier(idx, key, val) {
+      dossier.suppliers[idx][key] = val;
+      saveAllState();
+      if (key === 'name') {
+        const th = document.getElementById('th-ncc-' + idx);
+        if (th) th.textContent = val ? (val.length > 18 ? val.slice(0, 18) + '…' : val) : `Đơn giá NCC ${idx + 1}`;
+      }
+      renderTableFooterAndSummary();
+      renderValidations();
+    }
+
+    function pickSupplierFromDir(slotIdx, dirId) {
+      if (!dirId) return;
+      const found = directory.find(d => d.id === dirId);
+      if (!found) return;
+      dossier.suppliers[slotIdx] = {
+        name: found.name || '',
+        address: found.address || '',
+        tax: found.tax || '',
+        phone: found.phone || '',
+        bank: found.bank || '',
+        rep: found.rep || '',
+        role: found.role || 'Giám đốc'
+      };
+      saveAllState();
+      renderSuppliersInput();
+      renderItemsTable();
+      renderValidations();
+      showToast(`Đã nạp "${found.name}" vào NCC ${slotIdx + 1}`);
+    }
+
+    function saveCurrentToDir(slotIdx) {
+      const s = dossier.suppliers[slotIdx];
+      if (!s.name.trim()) {
+        showToast('Vui lòng nhập tên công ty trước khi lưu.', 'error');
+        return;
+      }
+      const existing = directory.find(d => d.name.trim().toLowerCase() === s.name.trim().toLowerCase());
+      if (existing) {
+        Object.assign(existing, s);
+        showToast('Đã cập nhật công ty trong danh bạ NCC.');
+      } else {
+        directory.push({ ...s, id: 'sup_' + Date.now() });
+        showToast('Đã lưu vào danh bạ NCC.');
+      }
+      saveAllState();
+      renderDirectory();
+      renderSuppliersInput();
+    }
+
+    // Bảng hạng mục
+    function renderItemsTable() {
+      const tbody = document.getElementById('items-tbody');
+      tbody.innerHTML = dossier.items.map((item, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="border border-slate-200 px-2 py-1.5 text-center font-medium text-slate-500">${idx + 1}</td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="text" value="${escapeHtml(item.name)}" oninput="updateItem(${idx}, 'name', this.value)" class="w-full px-1.5 py-1 text-sm outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="text" value="${escapeHtml(item.unit)}" oninput="updateItem(${idx}, 'unit', this.value)" class="w-full px-1.5 py-1 text-sm text-center outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="number" min="0" value="${item.qty}" oninput="updateItem(${idx}, 'qty', Number(this.value))" class="w-full px-1.5 py-1 text-sm text-center outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="number" min="0" value="${item.p1}" oninput="updateItem(${idx}, 'p1', Number(this.value))" class="w-full px-1.5 py-1 text-sm text-right outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="number" min="0" value="${item.p2}" oninput="updateItem(${idx}, 'p2', Number(this.value))" class="w-full px-1.5 py-1 text-sm text-right outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="number" min="0" value="${item.p3}" oninput="updateItem(${idx}, 'p3', Number(this.value))" class="w-full px-1.5 py-1 text-sm text-right outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-1.5 py-1"><input type="text" value="${escapeHtml(item.note)}" oninput="updateItem(${idx}, 'note', this.value)" class="w-full px-1.5 py-1 text-sm outline-none bg-transparent focus:bg-blue-50 rounded" /></td>
+          <td class="border border-slate-200 px-2 py-1 text-center">
+            <button onclick="removeItemRow(${idx})" class="text-red-500 hover:text-red-700 font-bold text-base px-1" title="Xóa dòng">×</button>
+          </td>
+        </tr>
+      `).join('');
+
+      dossier.suppliers.forEach((s, i) => {
+        const th = document.getElementById('th-ncc-' + i);
+        if (th) th.textContent = s.name ? (s.name.length > 18 ? s.name.slice(0, 18) + '…' : s.name) : `Đơn giá NCC ${i + 1}`;
+      });
+      renderTableFooterAndSummary();
+    }
+
+    function updateItem(idx, key, val) {
+      dossier.items[idx][key] = val;
+      saveAllState();
+      renderTableFooterAndSummary();
+      renderValidations();
+    }
+
+    function addItemRow() {
+      dossier.items.push({ name: '', unit: 'cái', qty: 1, p1: 0, p2: 0, p3: 0, note: '' });
+      saveAllState();
+      renderItemsTable();
+    }
+
+    function removeItemRow(idx) {
+      if (dossier.items.length <= 1) {
+        showToast('Phải giữ ít nhất 1 dòng hạng mục.', 'warning');
+        return;
+      }
+      dossier.items.splice(idx, 1);
+      saveAllState();
+      renderItemsTable();
+      renderValidations();
+    }
+
+    function renderTableFooterAndSummary() {
+      const { totals, winnerIdx } = calculateTotals();
+      const tfoot = document.getElementById('items-tfoot');
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="4" class="border border-slate-200 px-3 py-2 text-right">Cộng tiền trước thuế</td>
+          ${totals.map((t, i) => `<td class="border border-slate-200 px-2 py-2 text-right ${i === winnerIdx ? 'bg-emerald-50 text-emerald-800' : ''}">${fmtMoney(t.subtotal)}</td>`).join('')}
+          <td colspan="2" class="border border-slate-200"></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="border border-slate-200 px-3 py-2 text-right">Thuế GTGT (${dossier.vatRate}%)</td>
+          ${totals.map((t, i) => `<td class="border border-slate-200 px-2 py-2 text-right ${i === winnerIdx ? 'bg-emerald-50 text-emerald-800' : ''}">${fmtMoney(t.vat)}</td>`).join('')}
+          <td colspan="2" class="border border-slate-200"></td>
+        </tr>
+        <tr class="text-base">
+          <td colspan="4" class="border border-slate-200 px-3 py-2 text-right font-bold">TỔNG CỘNG SAU THUẾ</td>
+          ${totals.map((t, i) => `<td class="border border-slate-200 px-2 py-2 text-right font-bold ${i === winnerIdx ? 'bg-emerald-100 text-emerald-800' : 'text-slate-800'}">${fmtMoney(t.total)}</td>`).join('')}
+          <td colspan="2" class="border border-slate-200"></td>
+        </tr>
+      `;
+
+      const winSup = dossier.suppliers[winnerIdx] || {};
+      const winTotal = totals[winnerIdx].total;
+      document.getElementById('sum-winner-name').textContent = winSup.name || `NCC ${winnerIdx + 1}`;
+      document.getElementById('sum-winner-total').textContent = `${fmtMoney(winTotal)} đồng`;
+      document.getElementById('sum-winner-words').textContent = `Bằng chữ: ${numberToVietnameseWords(winTotal)}.`;
+    }
+
+    // Tab 2: Danh bạ NCC
+    function renderDirectory() {
+      document.getElementById('supplier-count').textContent = directory.length;
+      const tbody = document.getElementById('directory-tbody');
+      if (directory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">Chưa có nhà cung cấp nào trong danh bạ.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = directory.map(d => `
+        <tr class="hover:bg-slate-50">
+          <td class="border border-slate-200 px-3 py-2 font-medium">${escapeHtml(d.name)}</td>
+          <td class="border border-slate-200 px-3 py-2 text-xs">MST: ${escapeHtml(d.tax || '—')}<br/>SĐT: ${escapeHtml(d.phone || '—')}</td>
+          <td class="border border-slate-200 px-3 py-2 text-xs">${escapeHtml(d.address)}</td>
+          <td class="border border-slate-200 px-3 py-2 text-xs">${escapeHtml(d.rep)}<br/><span class="text-slate-500">${escapeHtml(d.role)}</span></td>
+          <td class="border border-slate-200 px-3 py-2 text-center">
+            <button onclick="editDirectorySupplier('${d.id}')" class="text-blue-600 hover:underline text-xs mr-2">Sửa</button>
+            <button onclick="deleteDirectorySupplier('${d.id}')" class="text-red-600 hover:underline text-xs">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function saveDirectorySupplier() {
+      const id = document.getElementById('dir-edit-id').value;
+      const name = document.getElementById('dir-name').value.trim();
+      if (!name) {
+        showToast('Vui lòng nhập tên công ty.', 'error');
+        return;
+      }
+      const obj = {
+        name,
+        tax: document.getElementById('dir-tax').value.trim(),
+        phone: document.getElementById('dir-phone').value.trim(),
+        address: document.getElementById('dir-address').value.trim(),
+        bank: document.getElementById('dir-bank').value.trim(),
+        rep: document.getElementById('dir-rep').value.trim(),
+        role: document.getElementById('dir-role').value.trim() || 'Giám đốc'
+      };
+      if (id) {
+        const idx = directory.findIndex(d => d.id === id);
+        if (idx >= 0) directory[idx] = { ...obj, id };
+        showToast('Đã cập nhật nhà cung cấp.');
+      } else {
+        directory.push({ ...obj, id: 'sup_' + Date.now() });
+        showToast('Đã thêm nhà cung cấp mới.');
+      }
+      saveAllState();
+      clearDirectoryForm();
+      renderDirectory();
+      renderSuppliersInput();
+    }
+
+    function editDirectorySupplier(id) {
+      const d = directory.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('dir-edit-id').value = d.id;
+      document.getElementById('dir-name').value = d.name;
+      document.getElementById('dir-tax').value = d.tax;
+      document.getElementById('dir-phone').value = d.phone;
+      document.getElementById('dir-address').value = d.address;
+      document.getElementById('dir-bank').value = d.bank;
+      document.getElementById('dir-rep').value = d.rep;
+      document.getElementById('dir-role').value = d.role;
+    }
+
+    function deleteDirectorySupplier(id) {
+      directory = directory.filter(x => x.id !== id);
+      saveAllState();
+      renderDirectory();
+      renderSuppliersInput();
+      showToast('Đã xóa khỏi danh bạ.');
+    }
+
+    function clearDirectoryForm() {
+      ['dir-edit-id', 'dir-name', 'dir-tax', 'dir-phone', 'dir-address', 'dir-bank', 'dir-rep', 'dir-role'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    // Tab 3: Cấu hình đơn vị
+    function populateConfigForm() {
+      ['name', 'dept', 'address', 'tax', 'phone', 'bank', 'repName', 'repRole', 'meetingRoom', 'archiveName'].forEach(k => {
+        const el = document.getElementById('cfg-' + k);
+        if (el) el.value = config[k] || '';
+      });
+      renderCommitteeInputs();
+    }
+
+    function updateConfig(key, val) {
+      config[key] = val;
+      saveAllState();
+    }
+
+    function renderCommitteeInputs() {
+      const wrap = document.getElementById('committee-inputs');
+      wrap.innerHTML = config.committee.map((m, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${escapeHtml(m.honorific)}" oninput="updateCommittee(${i}, 'honorific', this.value)" placeholder="Ông/Bà" class="col-span-2 px-2 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          <input type="text" value="${escapeHtml(m.name)}" oninput="updateCommittee(${i}, 'name', this.value)" placeholder="Họ và tên" class="col-span-4 px-2 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          <input type="text" value="${escapeHtml(m.role)}" oninput="updateCommittee(${i}, 'role', this.value)" placeholder="Chức vụ" class="col-span-3 px-2 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          <input type="text" value="${escapeHtml(m.note)}" oninput="updateCommittee(${i}, 'note', this.value)" placeholder="Vai trò" class="col-span-2 px-2 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          <button onclick="removeCommitteeMember(${i})" class="col-span-1 text-red-500 font-bold text-lg">×</button>
+        </div>
+      `).join('');
+    }
+
+    function updateCommittee(i, k, v) {
+      config.committee[i][k] = v;
+      saveAllState();
+    }
+
+    function addCommitteeMember() {
+      config.committee.push({ honorific: 'Ông', name: '', role: '', note: 'Thành viên' });
+      saveAllState();
+      renderCommitteeInputs();
+    }
+
+    function removeCommitteeMember(i) {
+      config.committee.splice(i, 1);
+      saveAllState();
+      renderCommitteeInputs();
+    }
+
+    // Nạp toàn bộ form từ dossier
+    function populateDossierForm() {
+      document.querySelectorAll('input[name="dossierType"]').forEach(r => {
+        r.checked = r.value === dossier.type;
+      });
+      document.getElementById('chk-c22').checked = !!dossier.includeC22;
+      document.getElementById('c22-fields').classList.toggle('hidden', !dossier.includeC22);
+      document.getElementById('chk-autoWinner').checked = !!dossier.autoWinner;
+
+      const fields = ['title', 'location', 'duration', 'vatRate', 'decisionNo', 'contractNo', 'meetingStart', 'meetingEnd',
+        'dateProposal', 'dateSelection', 'dateDecision', 'dateContract', 'dateAcceptance', 'dateLiquidation'];
+      fields.forEach(k => {
+        const el = document.getElementById('f-' + k);
+        if (el) el.value = dossier[k] ?? '';
+      });
+
+      ['name', 'code', 'unit', 'qty', 'reason', 'date', 'creator'].forEach(k => {
+        const el = document.getElementById('f-c22' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (el) el.value = dossier.c22[k] ?? '';
+      });
+
+      renderSuppliersInput();
+      renderItemsTable();
+      renderValidations();
+    }
+
+    function resetToSample() {
+      dossier = getSampleDossier();
+      saveAllState();
+      populateDossierForm();
+      renderPreview();
+      showToast('Đã nạp lại bộ hồ sơ mẫu.');
+    }
+
+    // Xuất / Nhập JSON
+    function exportJSON() {
+      const payload = { config, dossier, directory, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeNo = (dossier.contractNo || 'ho_so').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.href = url;
+      a.download = `HoSoThanhToan_${safeNo}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file JSON sao lưu.');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.dossier) dossier = data.dossier;
+          if (data.config) config = data.config;
+          if (Array.isArray(data.directory)) directory = data.directory;
+          saveAllState();
+          populateConfigForm();
+          populateDossierForm();
+          renderDirectory();
+          renderPreview();
+          showToast('Đã khôi phục dữ liệu từ file JSON thành công!');
+        } catch (err) {
+          showToast('File JSON không hợp lệ!', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ==================== RENDER 6 BIỂU MẪU A4 ====================
+    function selectDoc(docKey) {
+      currentDocView = docKey;
+      document.querySelectorAll('.doc-btn').forEach(b => {
+        if (b.dataset.doc === docKey) {
+          b.className = 'doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white';
+        } else {
+          b.className = 'doc-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderPreview();
+    }
+
+    function printDocs(mode) {
+      if (mode === 'all' && currentDocView !== 'all') {
+        const prev = currentDocView;
+        currentDocView = 'all';
+        renderPreview();
+        window.print();
+        currentDocView = prev;
+        renderPreview();
+      } else {
+        window.print();
+      }
+    }
+
+    function renderDoc1_Proposal() {
+      const proposer = config.committee[config.committee.length - 1] || { name: 'Nguyễn Hùng Minh' };
+      const c22Html = dossier.includeC22 ? `
+        <div style="margin-top: 28px; padding-top: 18px; border-top: 1px dashed #666;">
+          <table class="no-border" style="margin-bottom: 10px;">
+            <tr>
+              <td style="width:52%; text-align:center;">
+                <div style="font-size:11pt;">${escapeHtml(config.name)}</div>
+                <div style="font-weight:bold; font-size:11pt;">${escapeHtml(config.dept.toUpperCase())}</div>
+                <div style="margin-top:4px; font-size:11pt;">Số: ..............</div>
+              </td>
+              <td style="width:48%; text-align:center; font-size:11pt;">
+                <div style="font-weight:bold;">Mẫu số C22-HD</div>
+                <div style="font-style:italic;">(Ban hành theo thông tư số: 107/2017/QĐ-BTC<br/>ngày 10/10/2017 của Bộ trưởng BTC)</div>
+              </td>
+            </tr>
+          </table>
+          <div style="text-align:center; font-weight:bold; font-size:13pt; margin:10px 0 8px 0;">
+            GIẤY BÁO HỎNG, MẤT<br/>TÀI SẢN CỐ ĐỊNH, CÔNG CỤ DỤNG CỤ
+          </div>
+          <table class="bordered" style="font-size:11pt; margin-bottom:10px;">
+            <thead>
+              <tr>
+                <th style="width:6%;">STT</th>
+                <th style="width:32%;">Tên công cụ, dụng cụ báo hỏng, mất</th>
+                <th style="width:16%;">Mã số tài sản</th>
+                <th style="width:10%;">ĐVT</th>
+                <th style="width:10%;">SL</th>
+                <th style="width:16%;">Lý do hỏng, mất</th>
+                <th style="width:10%;">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:center;">1</td>
+                <td>${escapeHtml(dossier.c22.name)}</td>
+                <td style="text-align:center;">${escapeHtml(dossier.c22.code)}</td>
+                <td style="text-align:center;">${escapeHtml(dossier.c22.unit)}</td>
+                <td style="text-align:center;">${dossier.c22.qty}</td>
+                <td>${escapeHtml(dossier.c22.reason)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="text-align:right; font-style:italic; font-size:11pt; margin-bottom:8px;">${fmtDateVN(dossier.c22.date)}</div>
+          <table class="no-border" style="text-align:center; font-size:11pt;">
+            <tr>
+              <td style="width:33%;"><strong>Người kiểm tra</strong></td>
+              <td style="width:34%;"><strong>Phòng TC-HC</strong></td>
+              <td style="width:33%;"><strong>Người lập bảng</strong><br/><br/><br/><br/><strong>${escapeHtml(dossier.c22.creator)}</strong></td>
+            </tr>
+          </table>
+        </div>
+      ` : '';
+
+      return `
+        <div class="a4-page">
+          <table class="no-border" style="margin-bottom: 18px;">
+            <tr>
+              <td style="width:45%; text-align:center;">
+                <div style="font-size:11pt;">TRƯỜNG CAO ĐẲNG GTVT TW III</div>
+                <div style="font-weight:bold; font-size:12pt;">${escapeHtml(config.dept)}</div>
+                <div class="doc-line" style="width:90px;"></div>
+              </td>
+              <td style="width:55%; text-align:center;">
+                <div style="font-weight:bold; font-size:11.5pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                <div style="font-weight:bold; font-size:12pt;">Độc lập - Tự do - Hạnh phúc</div>
+                <div class="doc-line" style="width:150px;"></div>
+              </td>
+            </tr>
+          </table>
+
+          <div style="text-align:center; margin: 18px 0 14px 0;">
+            <div style="font-weight:bold; font-size:15pt;">PHIẾU ĐỀ XUẤT</div>
+            <div style="margin-top:6px;"><em>Kính gửi:</em> <strong>Ban giám hiệu</strong></div>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <div style="font-weight:bold;">I. NỘI DUNG</div>
+            <p style="text-indent: 30px; text-align: justify; margin: 8px 0;">
+              ${escapeHtml(config.dept)} kính đề nghị Ban giám hiệu duyệt cho thực hiện:
+              <strong>${escapeHtml(dossier.title)}</strong>
+              ${dossier.location ? ' ' + escapeHtml(dossier.location) : ''} phục vụ công việc của nhà trường.
+            </p>
+          </div>
+
+          <table class="no-border" style="margin-top: 14px; margin-bottom: 18px;">
+            <tr>
+              <td style="width:50%;"></td>
+              <td style="width:50%; text-align:center;">
+                <div style="font-style:italic;">TP.HCM, ${fmtDateVN(dossier.dateProposal)}</div>
+                <div style="font-weight:bold; margin-top:4px;">NGƯỜI ĐỀ XUẤT</div>
+                <div style="height:60px;"></div>
+                <div style="font-weight:bold;">${escapeHtml(proposer.name)}</div>
+              </td>
+            </tr>
+          </table>
+
+          <div style="margin-top:16px;">
+            <div style="font-weight:bold;">II. Ý KIẾN CỦA PHÒNG.</div>
+            <div style="height:65px; border-bottom: 1px dotted #aaa; margin-bottom:8px;"></div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div style="font-weight:bold;">III. Ý KIẾN CỦA LÃNH ĐẠO TRƯỜNG.</div>
+            <div style="height:65px; border-bottom: 1px dotted #aaa;"></div>
+          </div>
+
+          ${c22Html}
+        </div>
+      `;
+    }
+
+    function renderDoc2_Selection() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winSup = dossier.suppliers[winnerIdx];
+      const winTotal = totals[winnerIdx].total;
+      const secretary = config.committee[config.committee.length - 1] || { name: 'Nguyễn Hùng Minh' };
+
+      return `
+        <div class="a4-page">
+          <div style="text-align:center; margin-bottom: 18px;">
+            <div style="font-weight:bold; font-size:12pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div style="font-weight:bold; font-size:12.5pt;"><em>Độc lập - Tự do - Hạnh phúc</em></div>
+            <div class="doc-line" style="width:160px;"></div>
+          </div>
+
+          <div style="text-align:center; margin: 16px 0;">
+            <div style="font-weight:bold; font-size:15pt;">BIÊN BẢN HỌP</div>
+            <div style="font-style:italic; margin-top:4px;">Xét chọn đơn vị thực hiện: ${escapeHtml(dossier.title)}</div>
+          </div>
+
+          <p>1. Thời gian: ${escapeHtml(dossier.meetingStart || '…h…')} ${fmtDateVN(dossier.dateSelection)}</p>
+          <p>2. Địa điểm họp: ${escapeHtml(config.meetingRoom)}</p>
+          <p style="font-weight:bold; margin-bottom:4px;">3. Thành phần tham dự họp:</p>
+          <table class="no-border" style="margin-left:18px; margin-bottom:10px; width:95%;">
+            ${config.committee.map((m, i) => `
+              <tr>
+                <td style="width:45%;">${i + 1}. ${escapeHtml(m.honorific)}: <strong>${escapeHtml(m.name)}</strong></td>
+                <td style="width:55%;">Chức vụ: ${escapeHtml(m.role)}</td>
+              </tr>
+            `).join('')}
+          </table>
+
+          <p style="text-align:justify; text-indent:25px;">
+            4. Nội dung cuộc họp: Xét chọn đơn vị thực hiện <strong>${escapeHtml(dossier.title)}</strong>.
+            Dưới sự chủ trì của đồng chí: <strong>${escapeHtml(config.repName)}</strong>, các đồng chí tham gia cuộc họp đã tiến hành xem xét các nội dung đề nghị, giấy báo giá của 03 đơn vị để lựa chọn đơn vị cung cấp dịch vụ tại thời điểm hiện tại. Trường nhận được 03 giấy báo giá chào hàng có khả năng cung cấp, gồm có:
+          </p>
+
+          <table class="bordered" style="font-size:10.5pt; margin: 12px 0;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:5%;">STT</th>
+                <th rowspan="2" style="width:27%;">Nội dung</th>
+                <th rowspan="2" style="width:8%;">ĐVT</th>
+                <th rowspan="2" style="width:6%;">SL</th>
+                <th colspan="3" style="width:54%;">Các đơn vị tham gia chào hàng (Đơn giá)</th>
+              </tr>
+              <tr>
+                ${dossier.suppliers.map((s, i) => `<th class="${i === winnerIdx ? 'winner-col' : ''}" style="width:18%; font-size:9.5pt;">${escapeHtml(s.name)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${dossier.items.map((item, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td>${escapeHtml(item.name)}</td>
+                  <td style="text-align:center;">${escapeHtml(item.unit)}</td>
+                  <td style="text-align:center;">${item.qty}</td>
+                  <td class="${winnerIdx === 0 ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(item.p1)}</td>
+                  <td class="${winnerIdx === 1 ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(item.p2)}</td>
+                  <td class="${winnerIdx === 2 ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(item.p3)}</td>
+                </tr>
+              `).join('')}
+              <tr style="font-weight:bold;">
+                <td colspan="4" style="text-align:right;">CỘNG TIỀN TRƯỚC THUẾ</td>
+                ${totals.map((t, i) => `<td class="${i === winnerIdx ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(t.subtotal)}</td>`).join('')}
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="4" style="text-align:right;">THUẾ GTGT ${dossier.vatRate}%</td>
+                ${totals.map((t, i) => `<td class="${i === winnerIdx ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(t.vat)}</td>`).join('')}
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="4" style="text-align:right;">TỔNG CỘNG</td>
+                ${totals.map((t, i) => `<td class="${i === winnerIdx ? 'winner-col' : ''}" style="text-align:right;">${fmtMoney(t.total)}</td>`).join('')}
+              </tr>
+            </tbody>
+          </table>
+
+          <p style="text-align:justify;">Căn cứ đơn giá chào hàng và khả năng cung cấp, các thành viên tham gia cuộc họp xét chọn thống nhất kết luận các nội dung sau:</p>
+          <p style="text-align:justify; margin-left:12px;">
+            1- Chấp thuận lựa chọn: <strong>${escapeHtml(winSup.name)}</strong>, địa chỉ: ${escapeHtml(winSup.address)}, do <strong>${escapeHtml(winSup.rep)}</strong> (${escapeHtml(winSup.role)}) làm đại diện là đơn vị thực hiện ${escapeHtml(dossier.title)} ${escapeHtml(dossier.location)} cho <strong>${escapeHtml(config.name)}</strong>;
+          </p>
+          <p style="text-align:justify; margin-left:12px;">
+            2- Đơn giá thực hiện thanh toán là: <strong style="color:#b91c1c;">${fmtMoney(winTotal)} đồng</strong> (Bằng chữ: <em style="color:#b91c1c; font-weight:bold;">${numberToVietnameseWords(winTotal)}</em>).
+          </p>
+          <p style="text-align:justify; margin-left:12px;">
+            * Giao cho <strong>${escapeHtml(config.dept)}</strong> lập hồ sơ trình duyệt để thanh toán cho các công việc đã được duyệt. Tổ chức nghiệm thu bàn giao đồng thời làm các thủ tục thanh quyết toán đầy đủ theo chế độ quy định hiện hành.
+          </p>
+          <p style="margin-top:8px;">Biên bản được 100% các thành viên tham dự cuộc họp xét chọn thống nhất thông qua. Cuộc họp kết thúc hồi ${escapeHtml(dossier.meetingEnd || '…h…')} cùng ngày./.</p>
+
+          <table class="no-border" style="margin-top:18px; text-align:center;">
+            <tr>
+              <td style="width:50%;"><strong>THƯ KÝ</strong><div style="height:60px;"></div><strong><em>${escapeHtml(secretary.name)}</em></strong></td>
+              <td style="width:50%;"><strong>HIỆU TRƯỞNG<br/>CHỦ TRÌ</strong><div style="height:45px;"></div><strong><em>${escapeHtml(config.repName)}</em></strong></td>
+            </tr>
+          </table>
+
+          <div style="margin-top:16px;">
+            <div style="text-align:center; font-weight:bold; margin-bottom:10px;">Chữ ký của các thành viên:</div>
+            ${config.committee.slice(1, config.committee.length - 1).map(m => `
+              <div style="margin: 14px 0;">${escapeHtml(m.honorific)}: <strong>${escapeHtml(m.name)}</strong> ........................................................................</div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDoc3_Decision() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winSup = dossier.suppliers[winnerIdx];
+      const winTotal = totals[winnerIdx].total;
+
+      return `
+        <div class="a4-page">
+          <table class="no-border" style="margin-bottom: 18px;">
+            <tr>
+              <td style="width:48%; text-align:center;">
+                <div style="font-weight:bold; font-size:11pt;">${escapeHtml(config.name)}</div>
+                <div class="doc-line" style="width:120px;"></div>
+                <div style="margin-top:8px;">Số: ${escapeHtml(fmtDecisionNo(dossier.decisionNo))}</div>
+              </td>
+              <td style="width:52%; text-align:center;">
+                <div style="font-weight:bold; font-size:11pt;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                <div style="font-weight:bold; font-size:12pt;">Độc lập - Tự do - Hạnh phúc</div>
+                <div class="doc-line" style="width:150px;"></div>
+                <div style="margin-top:8px; font-style:italic;">Tp. Hồ Chí Minh, ${fmtDateVN(dossier.dateDecision)}</div>
+              </td>
+            </tr>
+          </table>
+
+          <div style="text-align:center; margin: 24px 0 18px 0;">
+            <div style="font-weight:bold; font-size:15pt;">QUYẾT ĐỊNH</div>
+            <div style="margin-top:6px;">Về việc chọn đơn vị thực hiện ${escapeHtml(dossier.title)}</div>
+            <div class="doc-line" style="width:180px;"></div>
+          </div>
+
+          <div style="text-align:center; font-weight:bold; font-size:13pt; margin-bottom:16px;">
+            HIỆU TRƯỞNG<br/>${escapeHtml(config.name)}
+          </div>
+
+          <div style="text-align:justify;">
+            <p style="text-indent:30px; margin:6px 0;">Căn cứ Quyết định số 74/QĐ-BLĐTBXH ngày 12/01/2007 của Bộ trưởng Bộ Lao động Thương binh và Xã hội về việc thành lập Trường Cao đẳng nghề Giao thông vận tải Trung ương III;</p>
+            <p style="text-indent:30px; margin:6px 0;">Căn cứ Quyết định số 699/QĐ-BLĐTBXH ngày 18/5/2017 của Bộ trưởng Bộ Lao động - Thương binh và Xã hội về việc đổi tên Trường Cao đẳng nghề Giao thông vận tải Trung ương III thành Trường Cao đẳng Giao thông vận tải Trung ương III;</p>
+            <p style="text-indent:30px; margin:6px 0;">Căn cứ Quyết định số 654/QĐ-BGTVT ngày 23/03/2007 của Bộ trưởng Bộ Giao thông vận tải về nhiệm vụ, quyền hạn, trách nhiệm và cơ cấu tổ chức của Trường Cao đẳng nghề Giao thông vận tải Trung ương III;</p>
+            <p style="text-indent:30px; margin:6px 0;">Căn cứ vào biên bản xét chọn đơn vị ngày ${fmtDateSlash(dossier.dateSelection)};</p>
+            <p style="text-indent:30px; margin:6px 0;">Theo đề nghị của Trưởng phòng ${escapeHtml(config.dept)}.</p>
+          </div>
+
+          <div style="text-align:center; font-weight:bold; font-size:13.5pt; margin: 18px 0 12px 0;">QUYẾT ĐỊNH:</div>
+
+          <div style="text-align:justify; line-height:1.55;">
+            <p style="text-indent:30px;"><strong>Điều 1.</strong> Chọn đơn vị thực hiện ${escapeHtml(dossier.title)} là <strong>${escapeHtml(winSup.name)}</strong>.</p>
+            <p style="margin-left:30px;">Giá trị hợp đồng: <strong>${fmtMoney(winTotal)} đồng.</strong></p>
+            <p style="margin-left:30px;">Bằng chữ: <em style="color:#b91c1c; font-weight:bold;">${numberToVietnameseWords(winTotal)}.</em></p>
+            <p style="margin-left:30px;">Loại hợp đồng: Trọn gói.</p>
+            <p style="margin-left:30px;">Thời gian thực hiện hợp đồng: ${escapeHtml(dossier.duration)}.</p>
+            <p style="text-indent:30px; margin-top:8px;"><strong>Điều 2.</strong> Quyết định này có hiệu lực kể từ ngày ký.</p>
+            <p style="text-indent:30px; margin-top:8px;"><strong>Điều 3.</strong> Các Ông (Bà) và các đơn vị liên quan chịu trách nhiệm thi hành Quyết định này./.</p>
+          </div>
+
+          <table class="no-border" style="margin-top:34px;">
+            <tr>
+              <td style="width:50%;">
+                <div style="font-style:italic; font-weight:bold;">Nơi nhận:</div>
+                <div style="font-size:11.5pt;">- Như điều 3;<br/>- Lưu VT, TC-HC (${escapeHtml(config.archiveName)}).</div>
+              </td>
+              <td style="width:50%; text-align:center;">
+                <div style="font-weight:bold; font-size:13pt;">HIỆU TRƯỞNG</div>
+                <div style="height:75px;"></div>
+                <div style="font-weight:bold; font-size:13pt;">${escapeHtml(config.repName)}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDoc4_Contract() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winSup = dossier.suppliers[winnerIdx];
+      const winTotal = totals[winnerIdx].total;
+      const winSub = totals[winnerIdx].subtotal;
+      const winVat = totals[winnerIdx].vat;
+      const key = 'p' + (winnerIdx + 1);
+      const isRepair = dossier.type === 'SUA_CHUA';
+      const contractTitle = isRepair ? 'HỢP ĐỒNG SỬA CHỮA' : 'HỢP ĐỒNG CUNG CẤP / THUÊ VÀ LẮP ĐẶT';
+
+      return `
+        <div class="a4-page">
+          <div style="text-align:center;">
+            <div style="font-weight:bold; font-size:12pt;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div style="font-weight:bold; font-size:12pt;">Độc lập - Tự do - Hạnh phúc</div>
+            <div>---o0o---</div>
+            <div style="font-weight:bold; font-size:15pt; margin-top:12px;">${contractTitle}</div>
+            <div style="font-style:italic; margin-top:4px;">Số Hợp đồng: <strong>${escapeHtml(dossier.contractNo || '…………')}</strong></div>
+          </div>
+
+          <div style="font-size:11.5pt; margin-top:12px; text-align:justify;">
+            <p style="margin:3px 0;">Căn cứ Bộ luật Dân sự Nước CHXHCN Việt Nam hiện hành;</p>
+            <p style="margin:3px 0;">Căn cứ Luật Thương mại số 36/2005/QH11 ngày 14/06/2005 của Quốc hội Nước CHXHCN Việt Nam;</p>
+            <p style="margin:3px 0;">Căn cứ Quyết định số ${escapeHtml(fmtDecisionNo(dossier.decisionNo))} ngày ${fmtDateSlash(dossier.dateDecision)} của Hiệu trưởng ${escapeHtml(config.name)};</p>
+            <p style="margin:3px 0;">Căn cứ nhu cầu và khả năng của hai Bên.</p>
+          </div>
+
+          <p style="margin-top:8px;">Hôm nay, ${fmtDateVN(dossier.dateContract)}, chúng tôi gồm hai bên:</p>
+
+          <div style="margin-top:6px;">
+            <div><strong>Bên A: ${escapeHtml(config.name)}</strong></div>
+            <table class="no-border" style="font-size:12pt; margin-left:14px; width:96%;">
+              <tr><td style="width:22%;">- Địa chỉ</td><td>: ${escapeHtml(config.address)}</td></tr>
+              <tr><td>- Mã số thuế</td><td>: ${escapeHtml(config.tax)} &nbsp;&nbsp;&nbsp;&nbsp; - Điện thoại: ${escapeHtml(config.phone)}</td></tr>
+              <tr><td>- Số TK</td><td>: ${escapeHtml(config.bank)}</td></tr>
+              <tr><td>- Đại diện</td><td>: Ông <strong>${escapeHtml(config.repName)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(config.repRole)}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-top:8px;">
+            <div><strong>Bên B: ${escapeHtml(winSup.name)}</strong></div>
+            <table class="no-border" style="font-size:12pt; margin-left:14px; width:96%;">
+              <tr><td style="width:22%;">- Địa chỉ</td><td>: ${escapeHtml(winSup.address)}</td></tr>
+              <tr><td>- Mã số thuế</td><td>: ${escapeHtml(winSup.tax || '………………')} &nbsp;&nbsp;&nbsp;&nbsp; - Điện thoại: ${escapeHtml(winSup.phone || '………………')}</td></tr>
+              <tr><td>- Số TK</td><td>: ${escapeHtml(winSup.bank)}</td></tr>
+              <tr><td>- Đại diện</td><td>: Ông/Bà <strong>${escapeHtml(winSup.rep)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(winSup.role)}</td></tr>
+            </table>
+          </div>
+
+          <p style="margin-top:8px; text-align:justify;">Sau khi thỏa thuận, hai bên thống nhất ký kết hợp đồng với nội dung và các điều khoản như sau:</p>
+
+          <p style="margin-top:8px;"><strong>Điều 1. Nội dung công việc của hợp đồng:</strong></p>
+          <p style="text-align:justify; text-indent:20px;">Bên B đồng ý thực hiện cho Bên A: <strong>${escapeHtml(dossier.title)}</strong> ${escapeHtml(dossier.location)}, chi tiết như sau:</p>
+
+          <table class="bordered" style="font-size:11pt; margin: 10px 0;">
+            <thead>
+              <tr>
+                <th style="width:7%;">STT</th>
+                <th style="width:36%;">Nội dung</th>
+                <th style="width:9%;">ĐVT</th>
+                <th style="width:8%;">SL</th>
+                <th style="width:16%;">Đơn giá</th>
+                <th style="width:16%;">Thành tiền</th>
+                <th style="width:8%;">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dossier.items.map((item, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td>${escapeHtml(item.name)}</td>
+                  <td style="text-align:center;">${escapeHtml(item.unit)}</td>
+                  <td style="text-align:center;">${item.qty}</td>
+                  <td style="text-align:right;">${fmtMoney(item[key])}</td>
+                  <td style="text-align:right;">${fmtMoney((Number(item.qty) || 0) * (Number(item[key]) || 0))}</td>
+                  <td>${escapeHtml(item.note)}</td>
+                </tr>
+              `).join('')}
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Thành tiền trước thuế</td>
+                <td style="text-align:right;">${fmtMoney(winSub)}</td>
+                <td></td>
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Thuế GTGT ${dossier.vatRate}%</td>
+                <td style="text-align:right;">${fmtMoney(winVat)}</td>
+                <td></td>
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Tổng cộng tiền thanh toán</td>
+                <td style="text-align:right;">${fmtMoney(winTotal)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p><strong>Thành tiền bằng chữ:</strong> <em>${numberToVietnameseWords(winTotal)}.</em></p>
+          <p>Thời gian thực hiện: Tối đa ${escapeHtml(dossier.duration)}.</p>
+
+          <p style="margin-top:8px;"><strong>Điều 2: Phương thức thanh toán và thời hạn thanh toán:</strong></p>
+          <p style="margin-left:16px; text-align:justify;">Sau khi Bên B cung cấp đầy đủ các chứng từ hợp lệ cho Bên A gồm: Biên bản nghiệm thu và bàn giao; Hóa đơn GTGT; Biên bản thanh lý hợp đồng. Bên A thanh toán cho Bên B một lần bằng chuyển khoản số tiền: <strong>${fmtMoney(winTotal)} đồng</strong> (Bằng chữ: <em>${numberToVietnameseWords(winTotal)}</em>).</p>
+
+          <p style="margin-top:8px;"><strong>Điều 3: Trách nhiệm của mỗi bên:</strong></p>
+          <p style="margin-left:16px; text-align:justify;">- <em>Bên A:</em> Theo dõi giám sát, nghiệm thu công việc đảm bảo đúng kỹ thuật, tiến độ và thanh toán đầy đủ theo Điều 2.</p>
+          <p style="margin-left:16px; text-align:justify;">- <em>Bên B:</em> Đảm bảo an toàn lao động, phòng chống cháy nổ, vệ sinh môi trường &amp; mặt bằng sau thi công; chịu trách nhiệm trước pháp luật nếu xảy ra sự cố trong quá trình thực hiện; thi công đúng kỹ thuật và tiến độ đã thống nhất.</p>
+
+          <p style="margin-top:8px;"><strong>Điều 4: Điều khoản chung:</strong></p>
+          <p style="margin-left:16px; text-align:justify;">Hợp đồng này được lập thành 03 (ba) bản, bên A giữ 02 (hai) bản và bên B giữ 01 (một) bản có giá trị pháp lý như nhau.</p>
+
+          <table class="no-border" style="margin-top:26px; text-align:center;">
+            <tr>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><div style="height:65px;"></div><strong>${escapeHtml(config.repName.toUpperCase())}</strong></td>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><div style="height:65px;"></div><strong>${escapeHtml((winSup.rep || '').toUpperCase())}</strong></td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDoc5_Acceptance() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winSup = dossier.suppliers[winnerIdx];
+      const winTotal = totals[winnerIdx].total;
+      const winSub = totals[winnerIdx].subtotal;
+      const winVat = totals[winnerIdx].vat;
+      const key = 'p' + (winnerIdx + 1);
+      const acceptor = config.committee[config.committee.length - 1] || { honorific: 'Ông', name: 'Nguyễn Hùng Minh', role: 'Nhân viên phòng TC-HC' };
+
+      return `
+        <div class="a4-page">
+          <div style="text-align:center; margin-bottom:18px;">
+            <div style="font-weight:bold; font-size:12pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div style="font-weight:bold; font-size:12pt;">Độc lập – Tự do – Hạnh phúc</div>
+            <div class="doc-line" style="width:160px;"></div>
+            <div style="font-weight:bold; font-size:15pt; margin-top:16px;">BIÊN BẢN NGHIỆM THU VÀ BÀN GIAO</div>
+          </div>
+
+          <p>Hôm nay, ${fmtDateVN(dossier.dateAcceptance)}, chúng tôi gồm có:</p>
+          <div style="margin-top:8px;">
+            <div><strong>BÊN A: ${escapeHtml(config.name)}</strong></div>
+            <div style="margin-left:16px;">- Đại diện: ${escapeHtml(acceptor.honorific)} <strong>${escapeHtml(acceptor.name)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(acceptor.role)}</div>
+            <div style="margin-left:16px;">- Địa chỉ: ${escapeHtml(config.address)}</div>
+          </div>
+          <div style="margin-top:10px;">
+            <div><strong>BÊN B: ${escapeHtml(winSup.name.toUpperCase())}</strong></div>
+            <div style="margin-left:16px;">- Đại diện: Ông/Bà <strong>${escapeHtml(winSup.rep)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(winSup.role)}</div>
+            <div style="margin-left:16px;">- Địa chỉ: ${escapeHtml(winSup.address)}</div>
+          </div>
+
+          <p style="margin-top:12px;">Hai bên cùng tiến hành nghiệm thu và bàn giao (theo Hợp đồng số <strong>${escapeHtml(dossier.contractNo)}</strong> ký ngày ${fmtDateSlash(dossier.dateContract)}) với nội dung như sau:</p>
+
+          <table class="bordered" style="font-size:11.5pt; margin: 12px 0;">
+            <thead>
+              <tr>
+                <th style="width:7%;">STT</th>
+                <th style="width:36%;">Nội dung</th>
+                <th style="width:9%;">ĐVT</th>
+                <th style="width:8%;">SL</th>
+                <th style="width:16%;">Đơn giá</th>
+                <th style="width:16%;">Thành tiền</th>
+                <th style="width:8%;">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dossier.items.map((item, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td>${escapeHtml(item.name)}</td>
+                  <td style="text-align:center;">${escapeHtml(item.unit)}</td>
+                  <td style="text-align:center;">${item.qty}</td>
+                  <td style="text-align:right;">${fmtMoney(item[key])}</td>
+                  <td style="text-align:right;">${fmtMoney((Number(item.qty) || 0) * (Number(item[key]) || 0))}</td>
+                  <td>${escapeHtml(item.note)}</td>
+                </tr>
+              `).join('')}
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Thành tiền</td>
+                <td style="text-align:right;">${fmtMoney(winSub)}</td>
+                <td></td>
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Thuế GTGT ${dossier.vatRate}%</td>
+                <td style="text-align:right;">${fmtMoney(winVat)}</td>
+                <td></td>
+              </tr>
+              <tr style="font-weight:bold;">
+                <td colspan="5" style="text-align:right;">Tổng cộng tiền thanh toán</td>
+                <td style="text-align:right;">${fmtMoney(winTotal)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p><strong>Bằng chữ:</strong> <em>${numberToVietnameseWords(winTotal)}.</em></p>
+          <p style="margin-top:8px;"><strong>Kết luận:</strong> Yêu cầu chất lượng theo hợp đồng: <strong>Đạt yêu cầu.</strong></p>
+          <p>Phương thức thanh toán: Chuyển khoản hoặc tiền mặt.</p>
+          <p>Biên bản giao nhận và nghiệm thu được lập thành 03 (ba) bản, bên A giữ 02 (hai) bản và bên B giữ 01 (một) bản có giá trị pháp lý như nhau.</p>
+
+          <table class="no-border" style="margin-top:34px; text-align:center;">
+            <tr>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><div style="height:70px;"></div><strong>${escapeHtml(acceptor.name)}</strong></td>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><div style="height:70px;"></div><strong>${escapeHtml(winSup.rep)}</strong></td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDoc6_Liquidation() {
+      const { totals, winnerIdx } = calculateTotals();
+      const winSup = dossier.suppliers[winnerIdx];
+      const winTotal = totals[winnerIdx].total;
+
+      return `
+        <div class="a4-page">
+          <div style="text-align:center; margin-bottom:18px;">
+            <div style="font-weight:bold; font-size:12pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div style="font-weight:bold; font-size:12pt;">Độc lập – Tự do – Hạnh phúc</div>
+            <div class="doc-line" style="width:160px;"></div>
+            <div style="font-weight:bold; font-size:14.5pt; margin-top:16px;">BIÊN BẢN THANH LÝ HỢP ĐỒNG</div>
+          </div>
+
+          <p style="text-indent:25px; text-align:justify;">Căn cứ Hợp đồng số: <strong>${escapeHtml(dossier.contractNo || '…………')}</strong> ký ${fmtDateVN(dossier.dateContract)}, giữa ${escapeHtml(config.name)} và ${escapeHtml(winSup.name)}.</p>
+          <p style="text-indent:25px;">Căn cứ vào Biên bản nghiệm thu và bàn giao ${fmtDateVN(dossier.dateAcceptance)}.</p>
+          <p style="text-indent:25px; margin-top:8px;">Hôm nay, ${fmtDateVN(dossier.dateLiquidation)}, chúng tôi gồm có:</p>
+
+          <div style="margin-top:8px;">
+            <div><strong>Bên A: ${escapeHtml(config.name)}</strong></div>
+            <table class="no-border" style="font-size:12pt; margin-left:14px; width:96%;">
+              <tr><td style="width:22%;">- Địa chỉ</td><td>: ${escapeHtml(config.address)}</td></tr>
+              <tr><td>- Mã số thuế</td><td>: ${escapeHtml(config.tax)} &nbsp;&nbsp;&nbsp;&nbsp; - Điện thoại: ${escapeHtml(config.phone)}</td></tr>
+              <tr><td>- Số TK</td><td>: ${escapeHtml(config.bank)}</td></tr>
+              <tr><td>- Đại diện</td><td>: Ông <strong>${escapeHtml(config.repName)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(config.repRole)}</td></tr>
+            </table>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div><strong>Bên B: ${escapeHtml(winSup.name)}</strong></div>
+            <table class="no-border" style="font-size:12pt; margin-left:14px; width:96%;">
+              <tr><td style="width:22%;">- Địa chỉ</td><td>: ${escapeHtml(winSup.address)}</td></tr>
+              <tr><td>- Số TK</td><td>: ${escapeHtml(winSup.bank)}</td></tr>
+              <tr><td>- Đại diện</td><td>: Ông/Bà <strong>${escapeHtml(winSup.rep)}</strong> &nbsp;&nbsp;&nbsp;&nbsp; - Chức vụ: ${escapeHtml(winSup.role)}</td></tr>
+            </table>
+          </div>
+
+          <p style="margin-top:12px;">Hai bên cùng nhất trí ký biên bản thanh lý Hợp đồng, cụ thể như sau:</p>
+
+          <p style="margin-top:10px;"><strong>Điều 1: Kết quả thực hiện hợp đồng</strong></p>
+          <p style="text-indent:25px; text-align:justify;">Bên B đã hoàn thành việc thực hiện <strong>${escapeHtml(dossier.title)}</strong> ${escapeHtml(dossier.location)} theo đúng yêu cầu ghi trong Hợp đồng.</p>
+
+          <p style="margin-top:10px;"><strong>Điều 2: Giá trị và thanh toán</strong></p>
+          <p style="text-indent:25px; text-align:justify;">Giá trị hợp đồng thanh lý là: <strong>${fmtMoney(winTotal)} đồng</strong> (Bằng chữ: <em>${numberToVietnameseWords(winTotal)}</em>).</p>
+          <p style="text-indent:25px; text-align:justify;">Thanh toán: Sau khi bên B có biên bản nghiệm thu và bàn giao, hóa đơn tài chính và biên bản thanh lý hợp đồng thì bên A sẽ thanh toán cho bên B số tiền là: <strong>${fmtMoney(winTotal)} đồng</strong> (Bằng chữ: <em>${numberToVietnameseWords(winTotal)}</em>).</p>
+          <p style="text-indent:25px; text-align:justify;">Biên bản thanh lý chỉ có hiệu lực khi bên A thanh toán đủ số tiền cho bên B.</p>
+          <p style="text-indent:25px; text-align:justify; margin-top:8px;">Biên bản thanh lý hợp đồng được lập thành 02 (Hai) bản, mỗi bên giữ 01 (Một) bản có giá trị pháp lý như nhau.</p>
+
+          <table class="no-border" style="margin-top:40px; text-align:center;">
+            <tr>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><div style="height:75px;"></div><strong>${escapeHtml(config.repName.toUpperCase())}</strong></td>
+              <td style="width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><div style="height:75px;"></div><strong>${escapeHtml((winSup.rep || '').toUpperCase())}</strong></td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPreview() {
+      const container = document.getElementById('preview-content');
+      const map = {
+        '1': renderDoc1_Proposal,
+        '2': renderDoc2_Selection,
+        '3': renderDoc3_Decision,
+        '4': renderDoc4_Contract,
+        '5': renderDoc5_Acceptance,
+        '6': renderDoc6_Liquidation
+      };
+      if (currentDocView === 'all') {
+        container.innerHTML = ['1', '2', '3', '4', '5', '6'].map(k => map[k]()).join('');
+      } else {
+        container.innerHTML = map[currentDocView]();
+      }
+    }
+
+    // Khởi chạy
+    window.addEventListener('DOMContentLoaded', () => {
+      populateConfigForm();
+      populateDossierForm();
+      renderDirectory();
+      renderPreview();
+    });
+  </script>
+</body>
+</html>

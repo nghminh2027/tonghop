@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theo Dõi Nhiên Liệu Xe Công Vụ - Quản Lý Nhiều Xe</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS (xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .official-font {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        /* Thanh cuộn đẹp cho bảng & danh sách tab xe */
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Định dạng in chuẩn A4 ngang */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .official-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-family: 'Times New Roman', Times, serif !important;
+                font-size: 10.5px !important;
+            }
+            .official-table th,
+            .official-table td {
+                border: 1px solid #000000 !important;
+                padding: 5px 4px !important;
+                color: #000000 !important;
+            }
+            .official-table th {
+                background-color: #f8fafc !important;
+                font-weight: bold !important;
+            }
+            .print-signature {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+                margin-top: 24px;
+                text-align: center;
+                font-family: 'Times New Roman', Times, serif;
+            }
+            .row-warning {
+                background-color: #fff1f2 !important;
+            }
+        }
+        .print-signature {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 no-print pointer-events-none"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Xác nhận thao tác</h3>
+            </div>
+            <p id="confirmMessage" class="text-slate-600 text-sm mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium text-sm hover:bg-slate-50 transition">
+                    Hủy bỏ
+                </button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium text-sm hover:bg-rose-700 transition shadow-sm">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm / Sửa Xe -->
+    <div id="vehicleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="vehicleModalTitle" class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="car" class="w-5 h-5 text-blue-700"></i>
+                    Thêm xe mới
+                </h3>
+                <button onclick="closeVehicleModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="vehicleForm" onsubmit="handleVehicleSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Biển số xe <span class="text-rose-500">*</span></label>
+                    <input id="vehPlate" type="text" required placeholder="VD: 50A - 034.46 hoặc 51A - 123.45" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên / Loại xe</label>
+                    <input id="vehName" type="text" placeholder="VD: Toyota Innova, Ford Transit..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Định mức mặc định (Lít / 100km) <span class="text-rose-500">*</span></label>
+                    <input id="vehNorm" type="number" step="0.1" min="0.1" required placeholder="16" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label for="vehInspectionExpiry" class="block text-xs font-semibold text-slate-700 mb-1">Ngày hết hạn đăng kiểm</label>
+                    <input id="vehInspectionExpiry" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div id="vehApplyNormWrap" class="hidden flex items-center gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <input id="vehApplyNormAll" type="checkbox" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                    <label for="vehApplyNormAll" class="text-xs text-blue-900 font-medium cursor-pointer">
+                        Cập nhật định mức mới này cho toàn bộ các dòng hiện có của xe
+                    </label>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeVehicleModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">
+                        Hủy
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition shadow-sm">
+                        Lưu thông tin xe
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+        <!-- Header & Action Bar (Hidden on Print) -->
+        <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-700 to-blue-900 text-white flex items-center justify-center shadow-md shrink-0">
+                        <i data-lucide="fuel" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+                            Quản Lý & Thanh Toán Nhiên Liệu Xe Công Vụ
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                            Hỗ trợ nhiều xe độc lập • Tự động tính toán liên hoàn • Xuất Excel 1 xe hoặc nhiều Sheet • In A4 ngang
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleSettings()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shadow-sm">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span>Thông tin đơn vị</span>
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>In bảng</span>
+                    </button>
+                    <button onclick="exportCurrentVehicleExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>Xuất Excel xe đang chọn</span>
+                    </button>
+                    <button onclick="exportAllVehiclesExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span>Xuất Excel tất cả các xe</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Administrative Settings Panel -->
+            <div id="settingsPanel" class="hidden mt-5 pt-4 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4 text-blue-700"></i>
+                        Thông tin hành chính trên tiêu đề biểu mẫu
+                    </h2>
+                    <button onclick="toggleSettings()" class="text-xs text-slate-500 hover:text-slate-700">Đóng</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Đơn vị chủ quản</label>
+                        <input id="cfgOrg" type="text" oninput="updateOrgSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Phòng ban</label>
+                        <input id="cfgDept" type="text" oninput="updateOrgSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Quốc hiệu</label>
+                        <input id="cfgNation" type="text" oninput="updateOrgSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tiêu ngữ</label>
+                        <input id="cfgMotto" type="text" oninput="updateOrgSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Vehicle Selector Bar (Hidden on Print) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 no-print">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Tabs danh sách xe -->
+                <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1 md:pb-0 flex-1" id="vehicleTabs">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Các nút quản lý xe -->
+                <div class="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                    <button onclick="openAddVehicleModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Thêm xe mới</span>
+                    </button>
+                    <button onclick="openEditVehicleModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Sửa thông tin xe</span>
+                    </button>
+                    <button onclick="promptDeleteVehicle()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Xóa xe</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Dashboard Cards (Hidden on Print) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng km đã đi</span>
+                    <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-700"><i data-lucide="gauge" class="w-4 h-4"></i></span>
+                </div>
+                <p id="statKm" class="text-2xl font-bold text-indigo-700 mt-2">0</p>
+                <p id="statTripsNote" class="text-[11px] text-slate-400 mt-0.5">0 lượt ghi nhận</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng NL được cấp</span>
+                    <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700"><i data-lucide="droplets" class="w-4 h-4"></i></span>
+                </div>
+                <p id="statSupplied" class="text-2xl font-bold text-emerald-700 mt-2">0,00</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Lít cấp trong kỳ</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng NL đã sử dụng</span>
+                    <span class="p-1.5 rounded-lg bg-amber-50 text-amber-700"><i data-lucide="flame" class="w-4 h-4"></i></span>
+                </div>
+                <p id="statUsed" class="text-2xl font-bold text-amber-700 mt-2">0,00</p>
+                <p id="statNormNote" class="text-[11px] text-slate-400 mt-0.5">Định mức: 16 L/100km</p>
+            </div>
+            <div id="statRemainCard" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tồn thực tế cuối kỳ</span>
+                    <span id="statRemainIcon" class="p-1.5 rounded-lg bg-sky-50 text-sky-700"><i data-lucide="fuel" class="w-4 h-4"></i></span>
+                </div>
+                <p id="statRemain" class="text-2xl font-bold text-sky-700 mt-2">0,00</p>
+                <p id="statRemainNote" class="text-[11px] text-slate-400 mt-0.5">Lít còn lại thực tế</p>
+            </div>
+        </section>
+
+        <!-- Smart Warning Banner (Hidden on Print) -->
+        <div id="warningBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 no-print">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+            <div class="text-sm text-rose-800">
+                <p class="font-bold">Cảnh báo dữ liệu bất thường!</p>
+                <p id="warningText" class="text-xs sm:text-sm mt-0.5"></p>
+            </div>
+        </div>
+
+        <!-- Add / Edit Trip Form (Hidden on Print) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-blue-700"></i>
+                    <span id="formTitle">Thêm chuyến đi / Cấp nhiên liệu</span>
+                </h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="autoHint" class="text-xs text-blue-700 bg-blue-50 px-3 py-1 rounded-full font-medium">
+                        Tự động kế thừa tồn đầu kỳ & km đầu kỳ
+                    </span>
+                    <button type="button" onclick="promptClearCurrentRows()" class="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+                        Xóa dữ liệu xe này
+                    </button>
+                </div>
+            </div>
+
+            <form id="tripForm" onsubmit="handleTripSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3 items-end">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày đi <span class="text-rose-500">*</span></label>
+                    <input id="inDateGo" type="text" inputmode="numeric" oninput="formatDateInput(this)" placeholder="DD/MM/YYYY" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày cấp NL</label>
+                    <input id="inDateFuel" type="text" inputmode="numeric" oninput="formatDateInput(this)" placeholder="DD/MM/YYYY" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">SL tồn đầu kỳ</label>
+                    <input id="inFuelStart" type="number" step="0.01" placeholder="Tự động" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">SL cấp trong kỳ</label>
+                    <input id="inFuelAdded" type="number" step="0.01" min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Số km đầu kỳ</label>
+                    <input id="inKmStart" type="number" step="1" placeholder="Tự động" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Số km cuối kỳ <span class="text-rose-500">*</span></label>
+                    <input id="inKmEnd" type="number" step="1" required placeholder="VD: 176800" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Định mức</label>
+                    <input id="inNorm" type="number" step="0.1" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <div class="flex gap-2">
+                    <button id="submitBtn" type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Thêm dòng</span>
+                    </button>
+                    <button id="cancelEditBtn" type="button" onclick="cancelEdit()" class="hidden px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+                        Hủy
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Official Administrative Sheet (Screen Preview + A4 Landscape Print) -->
+        <main class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 print-shadow-none">
+
+            <!-- Official Header -->
+            <div class="official-font text-black mb-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center items-start">
+                    <div>
+                        <div id="viewOrg" class="text-sm sm:text-base font-normal uppercase tracking-wide">TRƯỜNG CAO ĐẲNG GTVT TRUNG ƯƠNG III</div>
+                        <div id="viewDept" class="text-sm sm:text-base font-bold uppercase inline-block border-b border-black pb-0.5 mt-0.5">PHÒNG TỔ CHỨC - HÀNH CHÍNH</div>
+                    </div>
+                    <div>
+                        <div id="viewNation" class="text-sm sm:text-base font-bold uppercase tracking-wide">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                        <div id="viewMotto" class="text-sm sm:text-base font-normal inline-block border-b border-black pb-0.5 mt-0.5">Độc Lập - Tự Do - Hạnh Phúc</div>
+                    </div>
+                </div>
+                <h2 id="viewTitle" class="text-center text-xl sm:text-2xl font-bold uppercase mt-6 mb-1 tracking-wide">
+                    THEO DÕI NHIÊN LIỆU XE CÔNG VỤ 50A - 034.46
+                </h2>
+                <p id="viewVehicleSub" class="text-center text-xs sm:text-sm italic text-slate-600 mb-3 no-print"></p>
+            </div>
+
+            <!-- Table -->
+            <div class="custom-scroll overflow-x-auto">
+                <table class="official-table w-full border-collapse border border-slate-800 text-xs sm:text-sm official-font">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-900">
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold w-10">STT</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[95px]">Ngày đi</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[95px]">Ngày cấp<br>nhiên liệu</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold w-14">Đơn vị</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">SL nhiên liệu<br>tồn đầu kỳ</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">SL nhiên liệu<br>được cấp<br>trong kỳ</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">SL nhiên liệu<br>thực tế đầu kỳ</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">Số km<br>đầu kỳ</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">Số km<br>cuối kỳ</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[75px]">Số km<br>thực tế</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">Số nhiên liệu<br>đã sử dụng</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold min-w-[85px]">Số NL<br>Còn lại thực tế</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold w-16">Định<br>mức</th>
+                            <th class="border border-slate-800 px-2 py-2.5 text-center font-bold w-24 no-print font-sans">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                    <tfoot id="tableFoot"></tfoot>
+                </table>
+            </div>
+
+            <!-- Print Signature Block -->
+            <div class="print-signature">
+                <div>
+                    <p class="font-bold uppercase text-sm">Phụ trách bộ phận</p>
+                    <p class="italic text-xs mt-0.5">(Ký, ghi rõ họ tên)</p>
+                    <div class="h-20"></div>
+                </div>
+                <div>
+                    <p class="font-bold uppercase text-sm"></p>
+                    <p class="italic text-xs mt-0.5"></p>
+                    <div class="h-20"></div>
+                </div>
+                <div>
+                    <p class="font-bold uppercase text-sm">Người lập bảng</p>
+                    <p class="italic text-xs mt-0.5">(Ký, đóng dấu)</p>
+                    <div class="h-20"></div>
+                </div>
+            </div>
+
+            <!-- Footer Info -->
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 no-print">
+                <p>
+                    <i data-lucide="info" class="w-3.5 h-3.5 inline -mt-0.5 mr-1 text-blue-600"></i>
+                    Dữ liệu của tất cả các xe được lưu riêng biệt trong trình duyệt (localStorage).
+                </p>
+                <p id="lastSavedText" class="italic"></p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const STORAGE_KEY_V2 = 'fuel_tracker_multi_vehicle_v2';
+        const STORAGE_KEY_ORG = 'fuel_tracker_org_settings_v2';
+
+        const DEFAULT_ORG = {
+            org: 'TRƯỜNG CAO ĐẲNG GTVT TRUNG ƯƠNG III',
+            dept: 'PHÒNG TỔ CHỨC - HÀNH CHÍNH',
+            nation: 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+            motto: 'Độc Lập - Tự Do - Hạnh Phúc'
+        };
+
+        const DEFAULT_VEHICLES = [
+            {
+                id: 'veh_default_50a03446',
+                plate: '50A - 034.46',
+                name: 'Xe công vụ',
+                defaultNorm: 16,
+                rows: [
+                    { id: 'r1', dateGo: '10/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 35.37, fuelAdded: 0, initialKmStart: 176558, kmEnd: 176578, norm: 16 },
+                    { id: 'r2', dateGo: '11/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 0, fuelAdded: 0, initialKmStart: 0, kmEnd: 176613, norm: 16 },
+                    { id: 'r3', dateGo: '12/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 0, fuelAdded: 0, initialKmStart: 0, kmEnd: 176678, norm: 16 },
+                    { id: 'r4', dateGo: '13/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 0, fuelAdded: 0, initialKmStart: 0, kmEnd: 176718, norm: 16 },
+                    { id: 'r5', dateGo: '14/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 0, fuelAdded: 0, initialKmStart: 0, kmEnd: 176753, norm: 16 },
+                    { id: 'r6', dateGo: '16/11/2026', dateFuel: '', unit: 'Lít', initialFuelStart: 0, fuelAdded: 0, initialKmStart: 0, kmEnd: 176768, norm: 16 }
+                ]
+            }
+        ];
+
+        // App State
+        let orgSettings = { ...DEFAULT_ORG };
+        let vehicles = [];
+        let activeVehicleId = null;
+        let editingRowId = null;
+        let editingVehicleId = null;
+
+        // Formatters
+        function round2(val) {
+            return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+        }
+        function fmtDec(val) {
+            return (Number(val) || 0).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function fmtInt(val) {
+            return Math.round(Number(val) || 0).toLocaleString('vi-VN');
+        }
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getActiveVehicle() {
+            return vehicles.find(v => v.id === activeVehicleId) || vehicles[0];
+        }
+
+        // Load & Save
+        function loadState() {
+            try {
+                const savedOrg = localStorage.getItem(STORAGE_KEY_ORG);
+                if (savedOrg) orgSettings = { ...DEFAULT_ORG, ...JSON.parse(savedOrg) };
+
+                const savedVehicles = localStorage.getItem(STORAGE_KEY_V2);
+                if (savedVehicles) {
+                    const parsed = JSON.parse(savedVehicles);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        vehicles = parsed;
+                    } else {
+                        vehicles = structuredClone(DEFAULT_VEHICLES);
+                    }
+                } else {
+                    vehicles = structuredClone(DEFAULT_VEHICLES);
+                }
+            } catch (e) {
+                console.error('Lỗi đọc localStorage:', e);
+                orgSettings = { ...DEFAULT_ORG };
+                vehicles = structuredClone(DEFAULT_VEHICLES);
+            }
+            activeVehicleId = vehicles[0]?.id || null;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ORG, JSON.stringify(orgSettings));
+                localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(vehicles));
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('lastSavedText').textContent = `Đã tự động lưu lúc ${timeStr}`;
+            } catch (e) {
+                console.error('Lỗi lưu localStorage:', e);
+            }
+        }
+
+        // Compute chained values
+        function computeRows(rawRows) {
+            const computed = [];
+            for (let i = 0; i < rawRows.length; i++) {
+                const r = rawRows[i];
+                const fuelStart = i === 0 ? (Number(r.initialFuelStart) || 0) : computed[i - 1].fuelRemain;
+                const fuelAdded = Number(r.fuelAdded) || 0;
+                const fuelRealStart = round2(fuelStart + fuelAdded);
+
+                const kmStart = i === 0 ? (Number(r.initialKmStart) || 0) : computed[i - 1].kmEnd;
+                const kmEnd = Number(r.kmEnd) || 0;
+                const kmActual = kmEnd - kmStart;
+
+                const norm = Number(r.norm) || 0;
+                const fuelUsed = round2((kmActual * norm) / 100);
+                const fuelRemain = round2(fuelRealStart - fuelUsed);
+
+                computed.push({
+                    ...r,
+                    index: i + 1,
+                    fuelStart: round2(fuelStart),
+                    fuelAdded: round2(fuelAdded),
+                    fuelRealStart,
+                    kmStart,
+                    kmEnd,
+                    kmActual,
+                    fuelUsed,
+                    fuelRemain,
+                    norm,
+                    hasKmError: kmEnd < kmStart,
+                    hasFuelError: fuelRemain < 0
+                });
+            }
+            return computed;
+        }
+
+        // Org Settings
+        function renderOrgSettings() {
+            document.getElementById('cfgOrg').value = orgSettings.org;
+            document.getElementById('cfgDept').value = orgSettings.dept;
+            document.getElementById('cfgNation').value = orgSettings.nation;
+            document.getElementById('cfgMotto').value = orgSettings.motto;
+
+            document.getElementById('viewOrg').textContent = orgSettings.org;
+            document.getElementById('viewDept').textContent = orgSettings.dept;
+            document.getElementById('viewNation').textContent = orgSettings.nation;
+            document.getElementById('viewMotto').textContent = orgSettings.motto;
+        }
+
+        function updateOrgSettings() {
+            orgSettings.org = document.getElementById('cfgOrg').value.trim() || DEFAULT_ORG.org;
+            orgSettings.dept = document.getElementById('cfgDept').value.trim() || DEFAULT_ORG.dept;
+            orgSettings.nation = document.getElementById('cfgNation').value.trim() || DEFAULT_ORG.nation;
+            orgSettings.motto = document.getElementById('cfgMotto').value.trim() || DEFAULT_ORG.motto;
+            renderOrgSettings();
+            saveState();
+        }
+
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('hidden');
+        }
+
+        // Vehicle Selector Tabs
+        function renderVehicleTabs() {
+            const container = document.getElementById('vehicleTabs');
+            container.innerHTML = vehicles.map(v => {
+                const isActive = v.id === activeVehicleId;
+                const cls = isActive
+                    ? 'bg-blue-700 text-white border-blue-700 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+                const subCls = isActive ? 'text-blue-100' : 'text-slate-400';
+                return `
+                    <button onclick="selectVehicle('${v.id}')" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition ${cls}">
+                        <i data-lucide="car" class="w-4 h-4 shrink-0"></i>
+                        <div class="leading-tight">
+                            <div class="text-xs sm:text-sm font-bold whitespace-nowrap">${escapeHtml(v.plate)}</div>
+                            <div class="text-[10px] ${subCls} whitespace-nowrap">${escapeHtml(v.name || 'Xe công vụ')} • ${v.defaultNorm} L/100km</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectVehicle(id) {
+            if (activeVehicleId === id) return;
+            activeVehicleId = id;
+            cancelEdit(false);
+            renderAll();
+        }
+
+        // Vehicle Modal (Add / Edit)
+        function openAddVehicleModal() {
+            editingVehicleId = null;
+            document.getElementById('vehicleModalTitle').innerHTML = `<i data-lucide="car" class="w-5 h-5 text-blue-700"></i> Thêm xe mới`;
+            document.getElementById('vehPlate').value = '';
+            document.getElementById('vehName').value = '';
+            document.getElementById('vehNorm').value = '16';
+            document.getElementById('vehInspectionExpiry').value = '';
+            document.getElementById('vehApplyNormWrap').classList.add('hidden');
+            document.getElementById('vehApplyNormAll').checked = false;
+
+            const modal = document.getElementById('vehicleModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('vehPlate').focus(), 50);
+        }
+
+        function openEditVehicleModal() {
+            const v = getActiveVehicle();
+            if (!v) return;
+            editingVehicleId = v.id;
+            document.getElementById('vehicleModalTitle').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-blue-700"></i> Sửa thông tin xe`;
+            document.getElementById('vehPlate').value = v.plate;
+            document.getElementById('vehName').value = v.name || '';
+            document.getElementById('vehNorm').value = v.defaultNorm;
+            document.getElementById('vehInspectionExpiry').value = v.inspectionExpiry || '';
+            document.getElementById('vehApplyNormWrap').classList.remove('hidden');
+            document.getElementById('vehApplyNormAll').checked = false;
+
+            const modal = document.getElementById('vehicleModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeVehicleModal() {
+            const modal = document.getElementById('vehicleModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingVehicleId = null;
+        }
+
+        function handleVehicleSubmit(e) {
+            e.preventDefault();
+            const plate = document.getElementById('vehPlate').value.trim().toUpperCase();
+            const name = document.getElementById('vehName').value.trim();
+            const norm = parseFloat(document.getElementById('vehNorm').value);
+            const inspectionExpiry = document.getElementById('vehInspectionExpiry').value;
+            const applyAll = document.getElementById('vehApplyNormAll').checked;
+
+            if (!plate) {
+                showToast('Vui lòng nhập biển số xe!', 'error');
+                return;
+            }
+            if (isNaN(norm) || norm <= 0) {
+                showToast('Định mức nhiên liệu không hợp lệ!', 'error');
+                return;
+            }
+
+            if (editingVehicleId) {
+                const v = vehicles.find(item => item.id === editingVehicleId);
+                if (v) {
+                    v.plate = plate;
+                    v.name = name || 'Xe công vụ';
+                    v.defaultNorm = norm;
+                    v.inspectionExpiry = inspectionExpiry;
+                    if (applyAll && Array.isArray(v.rows)) {
+                        v.rows = v.rows.map(r => ({ ...r, norm }));
+                    }
+                    showToast(`Đã cập nhật thông tin xe ${plate}.`, 'success');
+                }
+            } else {
+                const newVeh = {
+                    id: 'veh_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    plate,
+                    name: name || 'Xe công vụ',
+                    defaultNorm: norm,
+                    inspectionExpiry,
+                    rows: []
+                };
+                vehicles.push(newVeh);
+                activeVehicleId = newVeh.id;
+                cancelEdit(false);
+                showToast(`Đã thêm xe mới ${plate}.`, 'success');
+            }
+
+            closeVehicleModal();
+            saveState();
+            renderAll();
+        }
+
+        function promptDeleteVehicle() {
+            if (vehicles.length <= 1) {
+                showToast('Cần giữ lại ít nhất 1 xe trong hệ thống!', 'error');
+                return;
+            }
+            const v = getActiveVehicle();
+            showConfirm(
+                `Xóa xe ${v.plate}`,
+                `Bạn có chắc chắn muốn xóa hoàn toàn xe ${v.plate} cùng toàn bộ ${v.rows.length} dòng dữ liệu theo dõi của xe này?`,
+                () => {
+                    vehicles = vehicles.filter(item => item.id !== v.id);
+                    activeVehicleId = vehicles[0].id;
+                    cancelEdit(false);
+                    saveState();
+                    renderAll();
+                    showToast(`Đã xóa xe ${v.plate}.`, 'success');
+                }
+            );
+        }
+
+        // Main Render
+        function renderAll() {
+            renderOrgSettings();
+            renderVehicleTabs();
+
+            const vehicle = getActiveVehicle();
+            if (!vehicle) return;
+
+            document.getElementById('viewTitle').textContent = `THEO DÕI NHIÊN LIỆU XE CÔNG VỤ ${vehicle.plate}`;
+            document.getElementById('viewVehicleSub').textContent = `${vehicle.name || 'Xe công vụ'} — Định mức mặc định: ${vehicle.defaultNorm} Lít/100km${vehicle.inspectionExpiry ? ` — Hạn đăng kiểm: ${vehicle.inspectionExpiry.split('-').reverse().join('/')}` : ''}`;
+
+            const computed = computeRows(vehicle.rows);
+            const tbody = document.getElementById('tableBody');
+            const tfoot = document.getElementById('tableFoot');
+
+            if (computed.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="14" class="border border-slate-800 px-4 py-10 text-center text-slate-500 font-sans">
+                            Xe <strong>${escapeHtml(vehicle.plate)}</strong> chưa có dữ liệu chuyến đi. Hãy nhập dòng đầu tiên (gồm <strong>SL tồn đầu kỳ</strong> và <strong>Số km đầu kỳ</strong>) ở biểu mẫu phía trên.
+                        </td>
+                    </tr>
+                `;
+                tfoot.innerHTML = '';
+            } else {
+                tbody.innerHTML = computed.map(r => {
+                    const rowClass = (r.hasKmError || r.hasFuelError)
+                        ? 'bg-rose-50 row-warning'
+                        : 'hover:bg-blue-50/40 transition-colors';
+                    const kmActualClass = r.hasKmError ? 'text-rose-600 font-bold' : 'text-slate-900';
+                    const fuelRemainClass = r.hasFuelError ? 'text-rose-600 font-bold' : 'text-slate-900';
+
+                    return `
+                        <tr class="${rowClass}">
+                            <td class="border border-slate-800 px-2 py-2 text-center">${r.index}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-center">${escapeHtml(r.dateGo)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-center">${escapeHtml(r.dateFuel || '')}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-center">${escapeHtml(r.unit || 'Lít')}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtDec(r.fuelStart)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${r.fuelAdded > 0 ? fmtDec(r.fuelAdded) : ''}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtDec(r.fuelRealStart)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtInt(r.kmStart)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtInt(r.kmEnd)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums ${kmActualClass}">${fmtInt(r.kmActual)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtDec(r.fuelUsed)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-right tabular-nums ${fuelRemainClass}">${fmtDec(r.fuelRemain)}</td>
+                            <td class="border border-slate-800 px-2 py-2 text-center font-bold">${r.norm}</td>
+                            <td class="border border-slate-800 px-2 py-1.5 text-center no-print font-sans whitespace-nowrap">
+                                <button onclick="startEditRow('${r.id}')" title="Sửa dòng" class="inline-flex items-center justify-center p-1.5 rounded-lg text-blue-700 hover:bg-blue-100 transition">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="promptDeleteRow('${r.id}', ${r.index})" title="Xóa dòng" class="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const totalAdded = round2(computed.reduce((acc, r) => acc + r.fuelAdded, 0));
+                const totalKm = computed.reduce((acc, r) => acc + r.kmActual, 0);
+                const totalUsed = round2(computed.reduce((acc, r) => acc + r.fuelUsed, 0));
+                const currentRemain = computed[computed.length - 1].fuelRemain;
+
+                tfoot.innerHTML = `
+                    <tr class="bg-slate-50 font-bold text-slate-900">
+                        <td colspan="5" class="border border-slate-800 px-3 py-2 text-center uppercase text-xs">Tổng cộng</td>
+                        <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${totalAdded > 0 ? fmtDec(totalAdded) : '0,00'}</td>
+                        <td class="border border-slate-800 px-2 py-2 text-center">—</td>
+                        <td class="border border-slate-800 px-2 py-2 text-center">—</td>
+                        <td class="border border-slate-800 px-2 py-2 text-center">—</td>
+                        <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtInt(totalKm)}</td>
+                        <td class="border border-slate-800 px-2 py-2 text-right tabular-nums">${fmtDec(totalUsed)}</td>
+                        <td class="border border-slate-800 px-2 py-2 text-right tabular-nums ${currentRemain < 0 ? 'text-rose-600' : ''}">${fmtDec(currentRemain)}</td>
+                        <td class="border border-slate-800 px-2 py-2 text-center">—</td>
+                        <td class="border border-slate-800 px-2 py-2 no-print"></td>
+                    </tr>
+                `;
+            }
+
+            // Dashboard Stats
+            const totalAdded = round2(computed.reduce((acc, r) => acc + r.fuelAdded, 0));
+            const totalKm = computed.reduce((acc, r) => acc + r.kmActual, 0);
+            const totalUsed = round2(computed.reduce((acc, r) => acc + r.fuelUsed, 0));
+            const currentRemain = computed.length > 0 ? computed[computed.length - 1].fuelRemain : 0;
+
+            document.getElementById('statKm').textContent = fmtInt(totalKm);
+            document.getElementById('statTripsNote').textContent = `${computed.length} lượt ghi nhận`;
+            document.getElementById('statSupplied').textContent = fmtDec(totalAdded);
+            document.getElementById('statUsed').textContent = fmtDec(totalUsed);
+            document.getElementById('statNormNote').textContent = `Định mức: ${vehicle.defaultNorm} L/100km`;
+            document.getElementById('statRemain').textContent = fmtDec(currentRemain);
+
+            const remainCard = document.getElementById('statRemainCard');
+            const remainText = document.getElementById('statRemain');
+            const remainIcon = document.getElementById('statRemainIcon');
+            const remainNote = document.getElementById('statRemainNote');
+
+            if (currentRemain < 0) {
+                remainCard.className = 'bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-sm';
+                remainText.className = 'text-2xl font-bold text-rose-700 mt-2';
+                remainIcon.className = 'p-1.5 rounded-lg bg-rose-100 text-rose-700';
+                remainNote.textContent = 'Cảnh báo: Âm nhiên liệu!';
+                remainNote.className = 'text-[11px] text-rose-600 font-semibold mt-0.5';
+            } else {
+                remainCard.className = 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm';
+                remainText.className = 'text-2xl font-bold text-sky-700 mt-2';
+                remainIcon.className = 'p-1.5 rounded-lg bg-sky-50 text-sky-700';
+                remainNote.textContent = 'Lít còn lại thực tế';
+                remainNote.className = 'text-[11px] text-slate-400 mt-0.5';
+            }
+
+            // Warnings
+            const kmErrRows = computed.filter(r => r.hasKmError).map(r => `STT ${r.index}`);
+            const fuelErrRows = computed.filter(r => r.hasFuelError).map(r => `STT ${r.index}`);
+            const warningBanner = document.getElementById('warningBanner');
+            if (kmErrRows.length > 0 || fuelErrRows.length > 0) {
+                const msgs = [];
+                if (kmErrRows.length > 0) msgs.push(`Số km cuối kỳ nhỏ hơn đầu kỳ tại: ${kmErrRows.join(', ')}.`);
+                if (fuelErrRows.length > 0) msgs.push(`Tồn nhiên liệu thực tế bị âm (< 0) tại: ${fuelErrRows.join(', ')}.`);
+                document.getElementById('warningText').textContent = msgs.join(' ');
+                warningBanner.classList.remove('hidden');
+            } else {
+                warningBanner.classList.add('hidden');
+            }
+
+            if (!editingRowId) {
+                populateFormDefaults(vehicle, computed);
+            }
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function populateFormDefaults(vehicle, computed) {
+            const inFuelStart = document.getElementById('inFuelStart');
+            const inKmStart = document.getElementById('inKmStart');
+            const inNorm = document.getElementById('inNorm');
+            const inDateGo = document.getElementById('inDateGo');
+            const autoHint = document.getElementById('autoHint');
+
+            inNorm.value = vehicle.defaultNorm;
+
+            if (!inDateGo.value) {
+                const today = new Date();
+                const dd = String(today.getDate()).padStart(2, '0');
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const yyyy = today.getFullYear();
+                inDateGo.value = `${dd}/${mm}/${yyyy}`;
+            }
+
+            if (computed.length === 0) {
+                inFuelStart.disabled = false;
+                inKmStart.disabled = false;
+                inFuelStart.value = '';
+                inKmStart.value = '';
+                inFuelStart.placeholder = 'Nhập tồn đầu kỳ';
+                inKmStart.placeholder = 'Nhập km đầu kỳ';
+                autoHint.textContent = `Dòng đầu tiên của xe ${vehicle.plate}: nhập tồn & km đầu kỳ`;
+            } else {
+                const last = computed[computed.length - 1];
+                inFuelStart.disabled = true;
+                inKmStart.disabled = true;
+                inFuelStart.value = last.fuelRemain;
+                inKmStart.value = last.kmEnd;
+                autoHint.textContent = `Kế thừa: Tồn ${fmtDec(last.fuelRemain)} Lít • Km đầu ${fmtInt(last.kmEnd)}`;
+            }
+        }
+
+        // Trip Form CRUD
+        function handleTripSubmit(e) {
+            e.preventDefault();
+            const vehicle = getActiveVehicle();
+            if (!vehicle) return;
+
+            const dateGo = document.getElementById('inDateGo').value.trim();
+            const dateFuel = document.getElementById('inDateFuel').value.trim();
+            const fuelStartVal = parseFloat(document.getElementById('inFuelStart').value) || 0;
+            const fuelAddedVal = parseFloat(document.getElementById('inFuelAdded').value) || 0;
+            const kmStartVal = parseInt(document.getElementById('inKmStart').value, 10) || 0;
+            const kmEndVal = parseInt(document.getElementById('inKmEnd').value, 10);
+            const normVal = parseFloat(document.getElementById('inNorm').value);
+
+            if (!dateGo || isNaN(kmEndVal) || isNaN(normVal) || normVal < 0) {
+                showToast('Vui lòng kiểm tra lại dữ liệu nhập!', 'error');
+                return;
+            }
+
+            if (editingRowId) {
+                const idx = vehicle.rows.findIndex(r => r.id === editingRowId);
+                if (idx !== -1) {
+                    vehicle.rows[idx] = {
+                        ...vehicle.rows[idx],
+                        dateGo,
+                        dateFuel,
+                        fuelAdded: fuelAddedVal,
+                        kmEnd: kmEndVal,
+                        norm: normVal,
+                        ...(idx === 0 ? { initialFuelStart: fuelStartVal, initialKmStart: kmStartVal } : {})
+                    };
+                    showToast(`Đã cập nhật dòng STT ${idx + 1}.`, 'success');
+                }
+                cancelEdit(false);
+            } else {
+                vehicle.rows.push({
+                    id: 'r_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    dateGo,
+                    dateFuel,
+                    unit: 'Lít',
+                    initialFuelStart: vehicle.rows.length === 0 ? fuelStartVal : 0,
+                    fuelAdded: fuelAddedVal,
+                    initialKmStart: vehicle.rows.length === 0 ? kmStartVal : 0,
+                    kmEnd: kmEndVal,
+                    norm: normVal
+                });
+                showToast(`Đã thêm chuyến đi mới cho xe ${vehicle.plate}.`, 'success');
+                document.getElementById('inDateFuel').value = '';
+                document.getElementById('inFuelAdded').value = '';
+                document.getElementById('inKmEnd').value = '';
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function startEditRow(rowId) {
+            const vehicle = getActiveVehicle();
+            const idx = vehicle.rows.findIndex(r => r.id === rowId);
+            if (idx === -1) return;
+            const computed = computeRows(vehicle.rows);
+            const r = computed[idx];
+            editingRowId = rowId;
+
+            document.getElementById('formTitle').textContent = `Chỉnh sửa dòng STT ${idx + 1} (${vehicle.plate})`;
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Cập nhật</span>`;
+            submitBtn.classList.replace('bg-blue-700', 'bg-amber-600');
+            submitBtn.classList.replace('hover:bg-blue-800', 'hover:bg-amber-700');
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+            document.getElementById('inDateGo').value = r.dateGo;
+            document.getElementById('inDateFuel').value = r.dateFuel || '';
+            document.getElementById('inFuelStart').value = r.fuelStart;
+            document.getElementById('inFuelAdded').value = r.fuelAdded || '';
+            document.getElementById('inKmStart').value = r.kmStart;
+            document.getElementById('inKmEnd').value = r.kmEnd;
+            document.getElementById('inNorm').value = r.norm;
+
+            document.getElementById('inFuelStart').disabled = idx !== 0;
+            document.getElementById('inKmStart').disabled = idx !== 0;
+            document.getElementById('autoHint').textContent = idx === 0
+                ? 'Đang sửa dòng đầu: có thể chỉnh SL tồn & Km đầu kỳ'
+                : 'SL tồn & Km đầu kỳ được tự động tính từ dòng trước';
+
+            document.getElementById('tripForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function cancelEdit(rerender = true) {
+            editingRowId = null;
+            document.getElementById('formTitle').textContent = 'Thêm chuyến đi / Cấp nhiên liệu';
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i><span>Thêm dòng</span>`;
+            submitBtn.classList.replace('bg-amber-600', 'bg-blue-700');
+            submitBtn.classList.replace('hover:bg-amber-700', 'hover:bg-blue-800');
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            document.getElementById('inDateFuel').value = '';
+            document.getElementById('inFuelAdded').value = '';
+            document.getElementById('inKmEnd').value = '';
+            if (rerender) renderAll();
+        }
+
+        function promptDeleteRow(rowId, stt) {
+            const vehicle = getActiveVehicle();
+            showConfirm(
+                `Xóa dòng STT ${stt}`,
+                `Bạn có chắc chắn muốn xóa chuyến đi STT ${stt} của xe ${vehicle.plate}? Hệ thống sẽ tự động tính toán lại chuỗi phía sau.`,
+                () => {
+                    const idx = vehicle.rows.findIndex(r => r.id === rowId);
+                    if (idx !== -1) {
+                        if (idx === 0 && vehicle.rows.length > 1) {
+                            const computed = computeRows(vehicle.rows);
+                            vehicle.rows[1].initialFuelStart = computed[1].fuelStart;
+                            vehicle.rows[1].initialKmStart = computed[1].kmStart;
+                        }
+                        vehicle.rows.splice(idx, 1);
+                        if (editingRowId === rowId) cancelEdit(false);
+                        saveState();
+                        renderAll();
+                        showToast(`Đã xóa dòng STT ${stt}.`, 'success');
+                    }
+                }
+            );
+        }
+
+        function promptClearCurrentRows() {
+            const vehicle = getActiveVehicle();
+            if (!vehicle || vehicle.rows.length === 0) return;
+            showConfirm(
+                `Xóa dữ liệu xe ${vehicle.plate}`,
+                `Toàn bộ ${vehicle.rows.length} dòng chuyến đi của xe ${vehicle.plate} sẽ bị xóa sạch để bắt đầu kỳ mới.`,
+                () => {
+                    vehicle.rows = [];
+                    cancelEdit(false);
+                    saveState();
+                    renderAll();
+                    showToast(`Đã xóa dữ liệu xe ${vehicle.plate}.`, 'success');
+                }
+            );
+        }
+
+        // Excel Builder for a single vehicle
+        function buildVehicleWorksheet(vehicle) {
+            const computed = computeRows(vehicle.rows);
+            const wsData = [
+                [orgSettings.org, '', '', '', '', '', '', '', orgSettings.nation, '', '', '', ''],
+                [orgSettings.dept, '', '', '', '', '', '', '', orgSettings.motto, '', '', '', ''],
+                [''],
+                [`THEO DÕI NHIÊN LIỆU XE CÔNG VỤ ${vehicle.plate}`],
+                [''],
+                [
+                    'STT',
+                    'Ngày đi',
+                    'Ngày cấp nhiên liệu',
+                    'Đơn vị',
+                    'SL nhiên liệu tồn đầu kỳ',
+                    'SL nhiên liệu được cấp trong kỳ',
+                    'SL nhiên liệu thực tế đầu kỳ',
+                    'Số km đầu kỳ',
+                    'Số km cuối kỳ',
+                    'Số km thực tế',
+                    'Số nhiên liệu đã sử dụng',
+                    'Số NL Còn lại thực tế',
+                    'Định mức'
+                ]
+            ];
+
+            const startExcelRow = 7;
+            computed.forEach((r, i) => {
+                const exRow = startExcelRow + i;
+                const prevRow = exRow - 1;
+                wsData.push([
+                    r.index,
+                    r.dateGo,
+                    r.dateFuel || '',
+                    r.unit || 'Lít',
+                    i === 0 ? r.fuelStart : { t: 'n', f: `L${prevRow}`, v: r.fuelStart },
+                    r.fuelAdded > 0 ? r.fuelAdded : '',
+                    { t: 'n', f: `ROUND(E${exRow}+IF(ISNUMBER(F${exRow}),F${exRow},0),2)`, v: r.fuelRealStart },
+                    i === 0 ? r.kmStart : { t: 'n', f: `I${prevRow}`, v: r.kmStart },
+                    r.kmEnd,
+                    { t: 'n', f: `I${exRow}-H${exRow}`, v: r.kmActual },
+                    { t: 'n', f: `ROUND(J${exRow}*M${exRow}/100,2)`, v: r.fuelUsed },
+                    { t: 'n', f: `ROUND(G${exRow}-K${exRow},2)`, v: r.fuelRemain },
+                    r.norm
+                ]);
+            });
+
+            let totalRowIdx;
+            if (computed.length > 0) {
+                const lastExcelRow = startExcelRow + computed.length - 1;
+                const totalAdded = round2(computed.reduce((acc, r) => acc + r.fuelAdded, 0));
+                const totalKm = computed.reduce((acc, r) => acc + r.kmActual, 0);
+                const totalUsed = round2(computed.reduce((acc, r) => acc + r.fuelUsed, 0));
+                const finalRemain = computed[computed.length - 1].fuelRemain;
+
+                wsData.push([
+                    'TỔNG CỘNG', '', '', '', '',
+                    { t: 'n', f: `SUM(F${startExcelRow}:F${lastExcelRow})`, v: totalAdded },
+                    '', '', '',
+                    { t: 'n', f: `SUM(J${startExcelRow}:J${lastExcelRow})`, v: totalKm },
+                    { t: 'n', f: `SUM(K${startExcelRow}:K${lastExcelRow})`, v: totalUsed },
+                    { t: 'n', f: `L${lastExcelRow}`, v: finalRemain },
+                    ''
+                ]);
+                totalRowIdx = 6 + computed.length;
+            } else {
+                wsData.push(['Chưa có dữ liệu']);
+                totalRowIdx = 6;
+            }
+
+            wsData.push(['']);
+            wsData.push(['NGƯỜI LẬP BẢNG', '', '', '', '', 'PHỤ TRÁCH BỘ PHẬN', '', '', '', 'LÃNH ĐẠO DUYỆT', '', '', '']);
+            wsData.push(['(Ký, ghi rõ họ tên)', '', '', '', '', '(Ký, ghi rõ họ tên)', '', '', '', '(Ký, đóng dấu)', '', '', '']);
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            const sigTitleIdx = totalRowIdx + 2;
+            const sigNoteIdx = totalRowIdx + 3;
+
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+                { s: { r: 0, c: 8 }, e: { r: 0, c: 12 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+                { s: { r: 1, c: 8 }, e: { r: 1, c: 12 } },
+                { s: { r: 3, c: 0 }, e: { r: 3, c: 12 } },
+                { s: { r: totalRowIdx, c: 0 }, e: { r: totalRowIdx, c: 4 } },
+                { s: { r: sigTitleIdx, c: 0 }, e: { r: sigTitleIdx, c: 3 } },
+                { s: { r: sigTitleIdx, c: 5 }, e: { r: sigTitleIdx, c: 8 } },
+                { s: { r: sigTitleIdx, c: 9 }, e: { r: sigTitleIdx, c: 12 } },
+                { s: { r: sigNoteIdx, c: 0 }, e: { r: sigNoteIdx, c: 3 } },
+                { s: { r: sigNoteIdx, c: 5 }, e: { r: sigNoteIdx, c: 8 } },
+                { s: { r: sigNoteIdx, c: 9 }, e: { r: sigNoteIdx, c: 12 } }
+            ];
+
+            ws['!cols'] = [
+                { wch: 6 }, { wch: 13 }, { wch: 15 }, { wch: 8 },
+                { wch: 15 }, { wch: 15 }, { wch: 16 }, { wch: 13 },
+                { wch: 13 }, { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 10 }
+            ];
+
+            if (computed.length > 0) {
+                const lastExcelRow = startExcelRow + computed.length - 1;
+                for (let rIdx = startExcelRow; rIdx <= lastExcelRow + 1; rIdx++) {
+                    ['E', 'F', 'G', 'K', 'L'].forEach(col => {
+                        const cell = ws[`${col}${rIdx}`];
+                        if (cell && typeof cell.v === 'number') cell.z = '#,##0.00';
+                    });
+                    ['H', 'I', 'J'].forEach(col => {
+                        const cell = ws[`${col}${rIdx}`];
+                        if (cell && typeof cell.v === 'number') cell.z = '#,##0';
+                    });
+                }
+            }
+
+            return ws;
+        }
+
+        function sanitizeSheetName(name, usedSet) {
+            let clean = String(name || 'Xe').replace(/[:\\/?*\[\]]/g, '').trim();
+            if (!clean) clean = 'Xe';
+            if (clean.length > 31) clean = clean.slice(0, 31);
+            let finalName = clean;
+            let counter = 1;
+            while (usedSet.has(finalName)) {
+                const suffix = `_${counter++}`;
+                finalName = clean.slice(0, 31 - suffix.length) + suffix;
+            }
+            usedSet.add(finalName);
+            return finalName;
+        }
+
+        function exportCurrentVehicleExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Không tải được thư viện xuất Excel (SheetJS).', 'error');
+                return;
+            }
+            const vehicle = getActiveVehicle();
+            if (!vehicle) return;
+
+            const wb = XLSX.utils.book_new();
+            const ws = buildVehicleWorksheet(vehicle);
+            const usedNames = new Set();
+            XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(vehicle.plate, usedNames));
+
+            const safePlate = vehicle.plate.replace(/[^a-zA-Z0-9]/g, '_');
+            const todayStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `Theo_Doi_Nhien_Lieu_${safePlate}_${todayStr}.xlsx`);
+            showToast(`Đã xuất Excel cho xe ${vehicle.plate}!`, 'success');
+        }
+
+        function exportAllVehiclesExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Không tải được thư viện xuất Excel (SheetJS).', 'error');
+                return;
+            }
+            if (vehicles.length === 0) {
+                showToast('Chưa có xe nào để xuất Excel!', 'error');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const usedNames = new Set();
+            vehicles.forEach(v => {
+                const ws = buildVehicleWorksheet(v);
+                const sheetName = sanitizeSheetName(v.plate, usedNames);
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `Theo_Doi_Nhien_Lieu_Tat_Ca_Cac_Xe_${todayStr}.xlsx`);
+            showToast(`Đã xuất file Excel gồm ${vehicles.length} Sheet (mỗi xe 1 Sheet)!`, 'success');
+        }
+
+        // UI Helpers
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+            el.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 opacity-0 -translate-y-2`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            if (window.lucide) lucide.createIcons();
+
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, message, onOk) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onOk;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirmCancelBtn').onclick = () => {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirmOkBtn').onclick = () => {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        };
+
+        // Init
+        // Nhập đủ 8 số (VD: 22122026) thì tự đổi thành 22/12/2026
+        function formatDateInput(input) {
+            if (/^\d{8}$/.test(input.value)) {
+                input.value = input.value.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1/$2/$3');
+            }
+        }
+
+        window.onload = function () {
+            loadState();
+            renderAll();
+        };
+    </script>
+</body>
+</html>

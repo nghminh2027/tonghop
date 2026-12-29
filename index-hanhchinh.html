@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sổ việc hành chính</title>
+<meta name="claude:search" content="Sổ tay quản lý công việc cá nhân cho chuyên viên hành chính trường cao đẳng. Ghi việc, hạn xử lý, người giao, số văn bản, theo dõi trạng thái và sao lưu. Giao diện giống sổ công văn, còn gọi là to-do list hành chính.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17233b;--mute:#5b6780;--line:#d5dbe6;--blue:#1f4e96;--on:#fff;--red:#b8262f;--box:border-box;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121826;--card:#1b2335;--ink:#e6eaf3;--mute:#9aa6bf;--line:#303b54;--blue:#8db4f5;--on:#101828;--red:#ff8a8f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121826;--card:#1b2335;--ink:#e6eaf3;--mute:#9aa6bf;--line:#303b54;--blue:#8db4f5;--on:#101828;--red:#ff8a8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 14px}
+h1{margin:0;font-size:26px;color:var(--blue)}
+header{border-bottom:3px double var(--blue);padding-bottom:12px;margin-bottom:14px}
+p{margin:4px 0;color:var(--mute)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+button{cursor:pointer}
+.primary,.on{background:var(--blue);color:var(--on);border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.wide{grid-column:1/-1}
+label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.row input{flex:1 1 180px}
+ul{list-style:none;padding:0;margin:0;background:var(--card);border:1px solid var(--line);border-radius:6px}
+li{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+li:last-child{border:0}
+.info{flex:1 1 280px;overflow-wrap:anywhere}
+.info small{display:block;color:var(--mute)}
+.late .due{color:var(--red);font-weight:700}
+.done b{text-decoration:line-through;color:var(--mute)}
+.stamp{border:2px solid var(--red);color:var(--red);border-radius:4px;padding:0 6px;font-size:12px;font-weight:700;margin-right:6px;display:inline-block;transform:rotate(-3deg)}
+details{margin-top:14px}
+textarea{width:100%;height:90px}
+.date{display:grid;gap:2px}.date>span{display:flex;gap:4px}.date #due{flex:1;width:0}
+.cal{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 10px}
+.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cal input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+li{border-left:6px solid var(--blue)}
+li.p1{border-left-color:#e08600}li.p2{border-left-color:var(--red)}li.done{border-left-color:var(--line)}
+li.fresh{background:rgba(255,196,0,.22);box-shadow:inset 0 0 0 2px #e0a100}
+li.flash{animation:flash .6s ease-in-out 3}
+@keyframes flash{50%{background:rgba(255,196,0,.6)}}
+@media(prefers-reduced-motion:reduce){li.flash{animation:none}}
+.tag{background:#ffc400;color:#17233b;border-radius:4px;padding:0 6px;font-size:12px;font-weight:700;margin-right:6px;display:inline-block}
+.box{background:var(--card);border:2px solid var(--blue);border-radius:10px;padding:0 12px 12px;margin-bottom:18px}
+.box h2{margin:0 -12px 12px;padding:8px 12px;background:var(--blue);color:var(--on);font-size:17px;border-radius:7px 7px 0 0}
+.work{--blue:#0f6e66;border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card))}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .work{--blue:#5fd0c2}}
+:root[data-theme=dark] .work{--blue:#5fd0c2}
+#list{background:none;border:0;display:grid;gap:8px}
+li{--tint:#5b9bd5;background:color-mix(in srgb,var(--tint) 13%,var(--card))}
+li.p1{--tint:#f0a04b}li.p2{--tint:#e57373}li.done{--tint:#9aa5b1}
+#list li{border:1px solid color-mix(in srgb,var(--tint) 45%,var(--card));border-left:6px solid var(--tint);border-radius:8px}
+#list select{background:color-mix(in srgb,#8b7fd1 14%,var(--card));border-color:color-mix(in srgb,#8b7fd1 45%,var(--card))}
+#list button{background:color-mix(in srgb,#4caf91 16%,var(--card));border-color:color-mix(in srgb,#4caf91 50%,var(--card))}
+#list button:last-child{background:color-mix(in srgb,#e57373 16%,var(--card));border-color:color-mix(in srgb,#e57373 50%,var(--card))}
+.urgent{--blue:#b45309}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .urgent{--blue:#fbbf24}}
+:root[data-theme=dark] .urgent{--blue:#fbbf24}
+#gap{background:none;border:0;display:grid;gap:8px}
+#gap li{border:1px solid color-mix(in srgb,var(--tint) 45%,var(--card));border-left:6px solid var(--tint);border-radius:8px}
+footer{margin-top:20px;font-size:13px;color:var(--mute)}
+@media print{form,.row,details,li button,li select{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Sổ việc hành chính</h1><p id="sum"></p></header>
+
+<section class="box urgent"><h2 id="uh" role="status">Việc cần xử lý gấp</h2><ul id="gap"></ul></section>
+<section class="box"><h2>Nhập thông tin công việc</h2>
+<form id="f">
+<label class="wide">Việc thường gặp (chọn để điền nhanh)<select id="tpl"></select></label>
+<div class="wide row" style="margin:0;align-items:center"><button type="button" id="tadd">Lưu vào việc thường gặp</button><button type="button" id="tdel" hidden>Xóa khỏi việc thường gặp</button><span id="tmsg" role="status">Muốn tự nhập: gõ nội dung, chọn nhóm việc rồi bấm Lưu.</span></div>
+<label class="wide">Nội dung công việc<input id="title" required placeholder="Ví dụ: Trình ký quyết định khen thưởng"></label>
+<label>Nhóm việc<select id="cat"></select></label>
+<div class="date"><label for="due">Hạn xử lý</label><span><input id="due" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off"><span class="cal">📅<input id="pick" type="date" aria-label="Chọn ngày trên lịch"></span></span></div>
+<label>Mức độ<select id="pri"><option>Thường</option><option>Khẩn</option><option>Hỏa tốc</option></select></label>
+<label>Người giao / đơn vị<input id="who" placeholder="Ban Giám hiệu, Phòng Đào tạo…"></label>
+<label class="wide">Số văn bản, ghi chú<input id="note"></label>
+<button class="primary" id="save">Thêm việc</button>
+<button type="button" id="cancel" hidden>Hủy sửa</button>
+</form>
+</section>
+<section class="box work"><h2>Việc công tác</h2>
+
+<div class="row" id="views"></div>
+<div class="row"><input id="q" type="search" placeholder="Tìm việc, người giao, số văn bản" aria-label="Tìm kiếm"><select id="fc" aria-label="Lọc nhóm việc"></select></div>
+<ul id="list"></ul>
+</section>
+
+<details><summary>Sao lưu và khôi phục</summary>
+<p>Bấm “Tạo bản sao lưu”, chép đoạn mã vào Zalo hoặc email của bạn. Khi đổi máy, dán lại rồi bấm “Khôi phục”.</p>
+<textarea id="bk" aria-label="Mã sao lưu"></textarea>
+<div class="row"><button id="exp">Tạo bản sao lưu</button><button id="imp">Khôi phục</button><span id="msg" role="status"></span></div>
+</details>
+<footer>Dữ liệu chỉ lưu trong trình duyệt trên thiết bị này. Không ghi thông tin mật hoặc dữ liệu cá nhân nhạy cảm.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='so-viec-hc';
+const CATS=['Văn thư – Lưu trữ','Họp – Sự kiện','Nhân sự','Đào tạo – Sinh viên','Cơ sở vật chất','Báo cáo – Kế hoạch','Khác'];
+const TPL=[['Vào sổ, chuyển công văn đến',0],['Trình ký, phát hành công văn đi',0],['Gửi giấy mời, chuẩn bị phòng họp',1],['Soạn biên bản / thông báo kết luận họp',1],['Theo dõi nghỉ phép, chấm công',2],['Xác nhận giấy tờ cho sinh viên',3],['Đề xuất văn phòng phẩm, sửa chữa thiết bị',4],['Tổng hợp báo cáo tháng',5],['Lập lịch công tác tuần',5],['Sắp xếp, nộp lưu hồ sơ',0]];
+const ST=['Chưa làm','Đang làm','Chờ duyệt','Hoàn thành'];
+const VIEWS=['Đang xử lý','Hôm nay','7 ngày tới','Quá hạn','Hoàn thành'];
+let tasks=[],fresh=null,flash=false,view=VIEWS[0],edit=null,ask=null;
+const valid=a=>Array.isArray(a)&&a.every(t=>t&&typeof t.title==='string');
+try{const a=JSON.parse(localStorage.getItem(KEY));if(valid(a))tasks=a}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){$('msg').textContent='Trình duyệt không cho lưu. Hãy tạo bản sao lưu.'}};
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const opts=(s,a)=>a.forEach(v=>s.add(new Option(v,v)));
+opts($('cat'),CATS);opts($('fc'),['Tất cả nhóm',...CATS]);
+const okTpl=a=>Array.isArray(a)&&a.every(t=>Array.isArray(t)&&typeof t[0]==='string');
+let mine=[];
+try{const a=JSON.parse(localStorage.getItem(KEY+'-tpl'));if(okTpl(a))mine=a}catch(e){}
+const storeTpl=()=>{try{localStorage.setItem(KEY+'-tpl',JSON.stringify(mine))}catch(e){$('tmsg').textContent='Trình duyệt không cho lưu. Hãy tạo bản sao lưu.'}};
+function fillTpl(){const s=$('tpl');s.replaceChildren(new Option('—','—'));
+if(mine.length){const g=el('optgroup');g.label='Việc tôi tự nhập';g.append(...mine.map(t=>new Option(t[0],t[0])));s.append(g)}
+const g=el('optgroup');g.label='Có sẵn';g.append(...TPL.map(t=>new Option(t[0],t[0])));s.append(g);$('tdel').hidden=true}
+fillTpl();
+$('tpl').onchange=()=>{const v=$('tpl').value,own=mine.find(x=>x[0]===v),t=own||TPL.find(x=>x[0]===v);$('tdel').hidden=!own;if(t){$('title').value=t[0];$('cat').value=own?t[1]:CATS[t[1]]}};
+$('tadd').onclick=()=>{const v=$('title').value.trim();
+if(!v){$('tmsg').textContent='Hãy gõ nội dung công việc trước.';return $('title').focus()}
+if([...mine,...TPL].some(t=>t[0]===v)){$('tmsg').textContent='Việc này đã có trong danh sách.';return}
+mine.push([v,$('cat').value]);$('tmsg').textContent='Đã lưu vào việc thường gặp.';storeTpl();fillTpl();$('tpl').value=v;$('tdel').hidden=false};
+$('tdel').onclick=()=>{mine=mine.filter(t=>t[0]!==$('tpl').value);$('tmsg').textContent='Đã xóa khỏi danh sách.';storeTpl();fillTpl()};
+const match=(t,v)=>{if(v===VIEWS[4])return t.st===ST[3];if(t.st===ST[3])return false;
+if(v==='Hôm nay')return t.due===day(0);if(v==='7 ngày tới')return t.due>=day(0)&&t.due<=day(7);
+if(v==='Quá hạn')return !!t.due&&t.due<day(0);return true};
+function render(){
+const n=v=>tasks.filter(t=>match(t,v)).length;
+$('sum').textContent=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+`. Hôm nay đến hạn ${n('Hôm nay')} việc, quá hạn ${n('Quá hạn')} việc.`;
+$('views').replaceChildren(...VIEWS.map(v=>{const b=el('button',`${v} (${n(v)})`,v===view?'on':'');b.onclick=()=>{view=v;render()};return b}));
+const q=$('q').value.toLowerCase(),c=$('fc').value;
+const rows=tasks.filter(t=>match(t,view)&&(c==='Tất cả nhóm'||t.cat===c)&&[t.title,t.who,t.note].join(' ').toLowerCase().includes(q))
+.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+$('list').replaceChildren(...rows.map(t=>{
+const li=el('li','',(t.st===ST[3]?'done':match(t,'Quá hạn')?'late':'')),i=el('div','','info');
+if(t.pri==='Khẩn')li.classList.add('p1');if(t.pri==='Hỏa tốc')li.classList.add('p2');
+if(t.id===fresh){li.classList.add('fresh');if(flash)li.classList.add('flash');i.append(el('span','Vừa lưu','tag'))}
+if(t.pri!=='Thường')i.append(el('span',t.pri,'stamp'));
+i.append(el('b',t.title),el('small',t.due?'Hạn: '+t.due.split('-').reverse().join('/'):'Chưa đặt hạn','due'),el('small',[t.cat,t.who,t.note].filter(Boolean).join(', ')));
+const s=el('select');s.setAttribute('aria-label','Trạng thái');opts(s,ST);s.value=t.st;s.onchange=()=>{t.st=s.value;store();render()};
+const e=el('button','Sửa');e.onclick=()=>{edit=t.id;['title','cat','due','pri','who','note'].forEach(k=>$(k).value=k==='due'?dmy(t.due):t[k]||'');$('due').setCustomValidity('');$('save').textContent='Lưu thay đổi';$('cancel').hidden=false;$('title').focus()};
+const d=el('button',ask===t.id?'Bấm lần nữa để xóa':'Xóa');d.onclick=()=>{if(ask!==t.id){ask=t.id;return render()}tasks=tasks.filter(x=>x!==t);if(edit===t.id)reset();store();render()};
+li.append(i,s,e,d);return li}));
+if(!rows.length)$('list').append(el('li','Chưa có việc nào trong mục này. Thêm việc ở biểu mẫu phía trên.'));
+renderGap();
+}
+const dmy=s=>s?s.split('-').reverse().join('/'):'';
+function toIso(s){if(!s)return '';const m=s.match(/^(\d{1,2})\/?(\d{1,2})\/?(\d{4})$/);if(!m)return null;
+const iso=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`,d=new Date(iso);
+return !isNaN(d)&&d.toISOString().slice(0,10)===iso?iso:null}
+$('due').oninput=ev=>{const f=$('due');f.setCustomValidity('');if(!(ev.inputType||'').startsWith('delete')&&/^(\d{2}|\d{1,2}\/\d{2})$/.test(f.value))f.value+='/'};
+$('pick').onchange=()=>{$('due').value=dmy($('pick').value);$('due').setCustomValidity('')};
+function renderGap(){
+const left=d=>Math.round((new Date(d)-new Date(day(0)))/864e5);
+const u=tasks.filter(t=>t.st!==ST[3]&&(t.pri==='Hỏa tốc'||(t.due&&left(t.due)<=7))).sort((a,b)=>(a.due||'0').localeCompare(b.due||'0'));
+$('uh').textContent=`🔔 Việc cần xử lý gấp (${u.length})`;
+$('gap').replaceChildren(...u.map(t=>{const n=t.due?left(t.due):null,li=el('li','',n!==null&&n<=0?'p2':'p1'),i=el('div','','info');
+const when=n===null?'Hỏa tốc, chưa đặt hạn':(n<0?`Quá hạn ${-n} ngày`:n===0?'Đến hạn hôm nay':`Còn ${n} ngày`)+`, hạn ${dmy(t.due)}`;
+i.append(el('b',t.title),el('small',when));
+const b=el('button','Đã xong');b.onclick=()=>{t.st=ST[3];store();render()};li.append(i,b);return li}));
+if(!u.length)$('gap').append(el('li','Không có việc gấp trong 7 ngày tới.'));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+function reset(){edit=null;$('f').reset();$('tdel').hidden=true;$('save').textContent='Thêm việc';$('cancel').hidden=true}
+$('f').onsubmit=ev=>{ev.preventDefault();if(!$('title').value.trim())return;
+const data={};['title','cat','due','pri','who','note'].forEach(k=>data[k]=$(k).value.trim());
+const iso=toIso(data.due);if(iso===null){$('due').setCustomValidity('Nhập ngày đúng dạng DD/MM/YYYY, ví dụ 05/01/2027.');return $('due').reportValidity()}data.due=iso;
+const old=tasks.find(t=>t.id===edit);
+if(old){Object.assign(old,data);fresh=old.id}else{fresh=Date.now();tasks.push({id:fresh,st:ST[0],...data});view=VIEWS[0]}
+$('q').value='';$('fc').value='Tất cả nhóm';if(old&&!match(old,view))view=old.st===ST[3]?VIEWS[4]:VIEWS[0];
+store();reset();flash=true;render();flash=false;
+document.querySelector('li.fresh')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('cancel').onclick=reset;$('q').oninput=$('fc').onchange=render;
+$('exp').onclick=()=>{$('bk').value=JSON.stringify({tasks,tpl:mine});$('bk').select();$('msg').textContent='Đã tạo. Hãy chép đoạn mã.'};
+$('imp').onclick=()=>{try{const d=JSON.parse($('bk').value),a=Array.isArray(d)?d:d.tasks;if(!valid(a))throw 0;
+if(okTpl(d.tpl)){mine.push(...d.tpl.filter(t=>![...mine,...TPL].some(x=>x[0]===t[0])));storeTpl();fillTpl()}
+const have=new Set(tasks.map(t=>t.id));const add=a.filter(t=>!have.has(t.id));tasks.push(...add);store();render();$('msg').textContent=`Đã khôi phục ${add.length} việc.`}catch(e){$('msg').textContent='Mã không đúng. Hãy dán lại toàn bộ bản sao lưu.'}};
+render();
+</script>
+</body>
+</html>

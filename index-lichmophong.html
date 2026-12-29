@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trích Xuất Lịch Thi & Phân Công Trực Mở Phòng</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #047857;
+      --success-hover: #065f46;
+      --danger: #b91c1c;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1220px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dropzone {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 8px;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .dropzone.dragover { background: #dbeafe; border-color: var(--primary); }
+    .dropzone p { margin: 4px 0; font-size: 14px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-secondary { background: #475569; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-danger { background: var(--danger); }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      resize: vertical;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #1e3a8a;
+      background: #eff6ff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      display: none;
+    }
+    .status.show { display: block; }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      padding: 7px 8px;
+      vertical-align: middle;
+    }
+    th:last-child, td:last-child { border-right: none; }
+    th {
+      background: #1f4e78;
+      color: #fff;
+      text-align: left;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    td input, td select {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+    }
+    td input:focus, td select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    label.inline {
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Trích Xuất Lịch Thi & Phân Công Nhân Viên Trực Mở Phòng</h1>
+    <div class="subtitle">
+      Tự động nhận diện hướng trang PDF (xoay thẳng trang scan ngang nếu có), lấy đúng 4 cột: <strong>STT</strong>, <strong>Ngày thi/ kiểm tra</strong>, <strong>Giờ bắt đầu/ giờ kiểm tra</strong>, <strong>Phòng thi/ phòng kiểm tra</strong> + cột <strong>Phân công nhân viên trực mở phòng</strong> và xuất file Excel (<code>.xlsx</code>).
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Chọn file PDF lịch thi</h2>
+        <div id="dropzone" class="dropzone">
+          <p><strong>Kéo thả file PDF vào đây</strong> hoặc bấm nút bên dưới</p>
+          <p class="hint">Hỗ trợ PDF text và PDF ảnh scan (tự xoay đứng trang bị xoay ngang)</p>
+          <div style="margin-top: 10px;">
+            <button type="button" class="btn" id="btnPickPdf">Chọn file PDF</button>
+            <input type="file" id="pdfInput" accept="application/pdf" style="display:none" />
+          </div>
+        </div>
+        <div style="margin-top: 10px;" class="toolbar">
+          <label class="inline">
+            <input type="checkbox" id="autoRotate" checked />
+            Tự động xoay đứng trang scan bị xoay ngang
+          </label>
+        </div>
+        <div id="statusBox" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>2. Danh sách nhân viên trực mở phòng</span>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnApplyStaff">Cập nhật danh sách</button>
+        </h2>
+        <textarea id="staffInput" placeholder="Nhập mỗi nhân viên một dòng (hoặc phân cách bằng dấu phẩy)..."></textarea>
+        <div class="hint">
+          Danh sách tự lưu trên trình duyệt và được xuất kèm vào sheet <strong>Danh_Sach_Nhan_Vien</strong> trong Excel để tạo Dropdown List.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Kết quả trích xuất & phân công trực mở phòng</h2>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button type="button" class="btn btn-sm btn-secondary" id="btnAddRow">+ Thêm dòng</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnClearRows">Xóa tất cả dòng</button>
+          <span id="rowCount" class="hint" style="margin:0;">0 dòng</span>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-success" id="btnExportExcel">Xuất file Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:54px">STT</th>
+              <th style="width:150px">Ngày thi/ kiểm tra</th>
+              <th style="width:170px">Giờ bắt đầu/ giờ kiểm tra</th>
+              <th style="width:280px">Phòng thi/ phòng kiểm tra</th>
+              <th style="width:260px">Phân công nhân viên trực mở phòng</th>
+              <th style="width:60px">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const STORAGE_KEY = "lich_thi_nv_mo_phong_v2";
+    const DEFAULT_STAFF = ["Nguyễn Văn A", "Trần Thị B", "Lê Văn C", "Phạm Thị D"];
+
+    let staffList = loadStaff();
+    let rows = [];
+
+    const pdfInput = document.getElementById("pdfInput");
+    const btnPickPdf = document.getElementById("btnPickPdf");
+    const dropzone = document.getElementById("dropzone");
+    const autoRotateEl = document.getElementById("autoRotate");
+    const statusBox = document.getElementById("statusBox");
+    const staffInput = document.getElementById("staffInput");
+    const btnApplyStaff = document.getElementById("btnApplyStaff");
+    const btnAddRow = document.getElementById("btnAddRow");
+    const btnClearRows = document.getElementById("btnClearRows");
+    const btnExportExcel = document.getElementById("btnExportExcel");
+    const tableBody = document.getElementById("tableBody");
+    const rowCountEl = document.getElementById("rowCount");
+
+    staffInput.value = staffList.join("\n");
+
+    function loadStaff() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (_) {}
+      return [...DEFAULT_STAFF];
+    }
+
+    function parseStaffTextarea() {
+      const raw = staffInput.value
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      staffList = [...new Set(raw)];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(staffList));
+      staffInput.value = staffList.join("\n");
+      renderTable();
+      setStatus(`Đã cập nhật ${staffList.length} nhân viên trực mở phòng.`);
+    }
+
+    function setStatus(msg) {
+      statusBox.textContent = msg;
+      statusBox.classList.add("show");
+    }
+
+    btnApplyStaff.addEventListener("click", parseStaffTextarea);
+    btnPickPdf.addEventListener("click", () => pdfInput.click());
+    pdfInput.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) handlePdfFile(e.target.files[0]);
+      pdfInput.value = "";
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files?.[0];
+      if (file && file.type === "application/pdf") {
+        handlePdfFile(file);
+      } else {
+        setStatus("Vui lòng chọn đúng file định dạng .pdf");
+      }
+    });
+
+    btnAddRow.addEventListener("click", () => {
+      rows.push({ ngay: "", gio: "", phong: "", nhanVien: "" });
+      renderTable();
+    });
+
+    btnClearRows.addEventListener("click", () => {
+      if (!rows.length) return;
+      rows = [];
+      renderTable();
+      setStatus("Đã xóa toàn bộ dòng dữ liệu.");
+    });
+
+    function rotateCanvas(srcCanvas, deg) {
+      if (!deg || deg % 360 === 0) return srcCanvas;
+      const rad = (deg * Math.PI) / 180;
+      const dst = document.createElement("canvas");
+      if (deg === 90 || deg === 270) {
+        dst.width = srcCanvas.height;
+        dst.height = srcCanvas.width;
+      } else {
+        dst.width = srcCanvas.width;
+        dst.height = srcCanvas.height;
+      }
+      const ctx = dst.getContext("2d");
+      ctx.translate(dst.

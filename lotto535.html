@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bàn tính Lotto 5/35</title>
+<meta name="claude:search" content="Web app tiếng Việt cho xổ số Lotto 5/35: lưu kết quả các kỳ, chọn 20 số, tạo các bảng 20 bộ 5 số và rút ra 20 bộ cuối cùng. Giao diện nhiều bảng màu, hợp với điện thoại.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#172033;--mute:#5b667a;--line:#d8dee9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111827;--card:#1b2435;--ink:#eef2fa;--mute:#a6b1c6;--line:#34405a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111827;--card:#1b2435;--ink:#eef2fa;--mute:#a6b1c6;--line:#34405a;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 'Be Vietnam Pro',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:10px}
+h1{font-size:20px;margin:6px 0 2px}
+p{margin:4px 0;color:var(--mute);font-size:12px}
+section{background:var(--card);border-radius:10px;margin:10px 0;overflow:hidden;border:1px solid var(--line)}
+h2{margin:0;padding:7px 10px;font-size:13px;color:#fff;background:var(--c)}
+.in{padding:8px}
+table{width:100%;border-collapse:collapse;text-align:center}
+td,th{border:1px solid var(--line);padding:3px 1px}
+input,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px}
+input{width:100%;min-width:0;text-align:center;padding:6px 0;font-size:16px}
+textarea{width:100%;height:74px;padding:6px;font-size:16px}
+button{padding:7px 10px;font-weight:600;cursor:pointer}
+.go{background:var(--c,#1e3a8a);color:#fff;border:0}
+.g{display:grid;gap:4px;margin:4px 0}
+.bad{border:2px solid #e11d48}
+.balls{display:flex;flex-wrap:wrap;gap:4px}
+b.n{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--c);color:#fff;font-size:12px}
+b.s{background:#ea8a00}
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.set{display:flex;gap:2px;align-items:center;border-bottom:1px solid var(--line);padding:3px 0}
+.set i{width:17px;font-style:normal;color:var(--mute);font-size:10px}
+.set b.n{width:22px;height:22px;font-size:11px}
+#final .in{padding:6px 4px}
+#final .sets{grid-template-rows:repeat(10,auto);grid-auto-flow:column;column-gap:8px}
+#final .set{gap:1px}
+#final .set i{width:14px;flex:none}
+#final b.n{width:19px;height:19px;font-size:10px;flex:none}
+#final b.s{margin-left:3px;background:#ea8a00}
+#A .set,#B .set,#C .set,#F .set{gap:min(5px,1.3vw);padding:5px 0}
+#A b.n,#B b.n,#C b.n,#F b.n{width:min(20px,5.2vw);height:min(20px,5.2vw);font-size:10px;flex:none}
+#A .set i,#B .set i,#C .set i{width:14px;flex:none}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+#msg{color:#e11d48;font-weight:600}
+#P{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:10px}
+#P .set{gap:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px;align-items:center}
+#print{display:none}
+@media print{body.printing{background:#fff;color:#000}body.printing main{display:none}body.printing #print{display:block}}
+#print table,#print td,#print th{color:#000;border-color:#666;font-size:14px}
+#mine button,#spec button{padding:9px 0;font-size:15px}
+#mine button.on,#spec button.on{background:var(--c);border-color:var(--c);color:#fff}
+</style></head><body><main>
+<h1>Bàn tính Lotto 5/35</h1>
+<p>Xổ số là ngẫu nhiên: các bộ số dưới đây chỉ để tham khảo, không làm tăng xác suất trúng của mỗi bộ.</p>
+
+<section style="--c:#1e3a8a"><h2>1. Kết quả các kỳ xổ số (hiển thị 15 kỳ gần nhất)</h2><div class="in">
+<div class="g" id="entry" style="grid-template-columns:repeat(6,1fr)"></div>
+<button class="go" id="add">Lưu kỳ này</button> <span id="msg"></span>
+<table id="hist"></table><p id="count"></p>
+<p><strong>Nhập nhiều kỳ một lần</strong></p>
+<p>Mỗi dòng 1 kỳ, kỳ cũ ở trên: 5 số rồi số ĐB (có thể bỏ ĐB). Cách nhau bằng dấu cách, phẩy hoặc gạch.</p>
+<textarea id="bulk" style="height:190px" placeholder="03 08 15 22 31 07&#10;05 11 19 27 34 02&#10;01 09 14 23 30"></textarea>
+<button class="go" id="addBulk">Lưu tất cả các kỳ</button> <span id="bmsg" role="status" style="font-weight:600"></span>
+<details><summary>Sao lưu và khôi phục</summary>
+<p>Sao lưu: bấm “Xuất” rồi chép đoạn chữ cất đi. Khôi phục: dán vào ô và bấm “Nhập lại” (thay toàn bộ dữ liệu).</p>
+<textarea id="bk"></textarea><button id="exp">Xuất</button> <button id="imp">Nhập lại</button></details>
+</div></section>
+
+<section style="--c:#0369a1"><h2>2. Chương trình rút 20 số (1–35)</h2><div class="in"><div class="balls" id="P"></div><p>Dựa trên 15 kỳ gần nhất: tần suất (kỳ mới tính nặng hơn) và số kỳ chưa ra.</p></div></section>
+<section style="--c:#15803d"><h2>3. Cá nhân tự chọn 20 số (1–35)</h2><div class="in"><input id="quick" inputmode="numeric" aria-label="Gõ nhanh các số" placeholder="Gõ nhanh: 030815… hoặc 3 8 15">
+<p>Hoặc chạm vào số để chọn / bỏ chọn:</p>
+<div class="g" id="mine" style="grid-template-columns:repeat(7,1fr)"></div><p id="mc" role="status"></p>
+<button class="go" id="done">Nhập xong</button> <button id="clr">Xóa hết</button></div></section>
+<section style="--c:#7e22ce"><h2>4. Tổng hợp 20 số (từ bảng 2 và 3)</h2><div class="in"><div class="balls" id="T"></div><p>Ưu tiên số có ở cả hai bảng, sau đó đến điểm của chương trình.</p></div></section>
+<section style="--c:#b45309"><h2>5. Số đặc biệt tự nhập (5 số, từ 1–12)</h2><div class="in"><input id="squick" inputmode="numeric" aria-label="Gõ nhanh số đặc biệt" placeholder="Gõ nhanh: 030712… hoặc 3 7 12">
+<p>Hoặc chạm vào số để chọn / bỏ chọn:</p>
+<div class="g" id="spec" style="grid-template-columns:repeat(6,1fr)"></div><p id="sc" role="status"></p>
+<button class="go" id="sdone">Lưu</button> <button id="sclr">Xóa hết</button></div></section>
+
+<p><button class="go" id="re">Đảo lại các bộ số</button></p>
+<section style="--c:#0369a1"><h2>6A. 20 bộ từ số chương trình (bảng 2)</h2><div class="in" id="A"></div></section>
+<section style="--c:#15803d"><h2>6B. 20 bộ từ số tôi chọn (bảng 3)</h2><div class="in" id="B"></div></section>
+<section style="--c:#7e22ce"><h2>6C. 20 bộ từ số tổng hợp (bảng 4)</h2><div class="in" id="C"></div></section>
+<section style="--c:#be123c" id="final"><h2>7. 20 bộ số chọn lọc cuối cùng (kèm số ĐB)</h2><div class="in"><div id="F"></div><p>Chọn từ 6A, 6B, 6C: ưu tiên điểm số cao và các bộ ít trùng nhau. Số màu cam là số ĐB.</p></div></section>
+<p>Dữ liệu được lưu trên trình duyệt của máy này.</p>
+</main><div id="print"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),KEY='lotto535';
+let D={h:[],p:Array(20).fill(''),q:Array(20).fill(''),s:Array(5).fill(''),sq:Array(5).fill(''),seed:1};
+const ok=(v,m)=>Number.isInteger(+v)&&+v>=1&&+v<=m;
+const valid=r=>Array.isArray(r)&&r.length==6&&r.slice(0,5).every(v=>ok(v,35))&&new Set(r.slice(0,5).map(Number)).size==5&&(r[5]===null||ok(r[5],12));
+function clean(o){if(!o||!Array.isArray(o.h)||!o.h.every(valid))throw 0;
+ const f=(a,n)=>Array.from({length:n},(_,i)=>String((a||[])[i]??'').replace(/\D/g,'').slice(0,2));
+ return{h:o.h.map(r=>r.map(v=>v===null?null:+v)),p:f(o.p,20),q:f(o.q||o.p,20),s:f(o.s,5),sq:f(o.sq||o.s,5),seed:+o.seed||1}}
+try{const x=localStorage.getItem(KEY);if(x)D=clean(JSON.parse(x))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){$('msg').textContent='Trình duyệt không cho lưu.';return false}}
+const num=(l)=>{const e=document.createElement('input');e.inputMode='numeric';e.maxLength=2;e.placeholder=l;e.setAttribute('aria-label',l);return e};
+const entry=['1','2','3','4','5','ĐB'].map(l=>$('entry').appendChild(num(l)));
+const uniq=(a,m)=>[...new Set(a.filter(v=>v!==''&&ok(v,m)).map(Number))];
+const ball=(n,c='')=>`<b class="n ${c}">${String(n).padStart(2,'0')}</b>`;
+const asc=a=>[...a].sort((x,y)=>x-y);
+function picker({grid,info,quick,done,clr,key,conf,len,max,min,hint,ok}){
+ const picks=()=>uniq(D[key],max).slice(0,len),pad=a=>Array.from({length:len},(_,i)=>a[i]?String(a[i]):'');
+ const cells=Array.from({length:max},(_,i)=>{const b=$(grid).appendChild(document.createElement('button'));b.textContent=i+1;
+  b.onclick=()=>{let a=picks();const n=i+1;if(a.includes(n))a=a.filter(x=>x!=n);else if(a.length<len)a.push(n);else{$(info).textContent=`Đã đủ ${len} số, bỏ bớt một số trước.`;return}
+   $(quick).value='';D[key]=pad(a);save();paint()};return b});
+ function paint(note){const a=picks(),same=asc(a)+''==asc(uniq(D[conf],max))+'';
+  cells.forEach((b,i)=>{const on=a.includes(i+1);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $(info).textContent=`Đã chọn ${a.length}/${len} số. `+(note||(same?(a.length?'Đã lưu.':''):hint))}
+ $(quick).oninput=()=>{const t=($(quick).value.match(/\d+/g)||[]).flatMap(x=>x.match(/\d{1,2}/g)).map(Number);
+  const good=[...new Set(t.filter(n=>n>=1&&n<=max))];D[key]=pad(good.slice(0,len));save();
+  paint(good.length<t.length?`Có số trùng hoặc ngoài 1–${max} đã bị bỏ qua.`:good.length>len?`Chỉ lấy ${len} số đầu.`:'')};
+ $(quick).onkeydown=e=>{if(e.key=='Enter')$(done).click()};
+ $(clr).onclick=()=>{$(quick).value='';D[key]=pad([]);save();paint()};
+ $(done).onclick=()=>{const a=picks();if(a.length<min){paint(`Cần ít nhất ${min} số.`);return}
+  D[conf]=pad(a);const saved=save();run();$(quick).blur();paint(saved?ok:'Trình duyệt không cho lưu, đóng trang sẽ mất.')};
+ return paint}
+const paintMine=picker({grid:'mine',info:'mc',quick:'quick',done:'done',clr:'clr',key:'p',conf:'q',len:20,max:35,min:5,hint:'Bấm “Nhập xong” để cập nhật các bảng.',ok:'Đã lưu, xem bảng 6B.'});
+const paintSpec=picker({grid:'spec',info:'sc',quick:'squick',done:'sdone',clr:'sclr',key:'s',conf:'sq',len:5,max:12,min:1,hint:'Bấm “Lưu” để giữ lại và cập nhật bảng 7.',ok:'Đã lưu, xem bảng 7.'});
+const paint=()=>{paintMine();paintSpec()};
+function add(rows){if(!rows.length||!rows.every(valid)){$('msg').textContent='Sai: cần 5 số khác nhau 1–35, ĐB 1–12.';return false}
+ D.h.push(...rows.map(r=>r.map(v=>v===null?null:+v)));$('msg').textContent='';save();run();return true}
+$('add').onclick=()=>{const v=entry.map(e=>e.value.trim());v[5]=v[5]||null;if(add([v]))entry.forEach(e=>e.value='')};
+$('addBulk').onclick=()=>{const rows=[],bad=[];$('bulk').value.split('\n').forEach((l,i)=>{if(!l.trim())return;const a=l.match(/\d+/g)||[];if(a.length==5)a.push(null);valid(a)?rows.push(a):bad.push(i+1)});
+ if(bad.length)$('bmsg').textContent='Chưa lưu. Sửa dòng: '+bad.join(', ')+' (5 số khác nhau 1–35, ĐB 1–12).';
+ else if(!rows.length)$('bmsg').textContent='Ô đang trống.';
+ else{add(rows);$('bulk').value='';$('bmsg').textContent='Đã lưu '+rows.length+' kỳ.'}};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(D);$('bk').select()};
+$('imp').onclick=()=>{try{D=clean(JSON.parse($('bk').value));save();run();paint();$('msg').textContent='Đã khôi phục.'}catch(e){$('msg').textContent='Đoạn sao lưu không đúng.'}};
+$('re').onclick=()=>{D.seed++;save();run()};
+let armed=-1,R=[];
+$('hist').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(armed==i){D.h.splice(+i,1);armed=-1;save()}else armed=+i;run()};
+function makeSets(pool,seed){if(pool.length<5)return[];let s=seed*7919;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+ const use={},pair={},seen=new Set,out=[];pool.forEach(n=>use[n]=0);
+ for(let k=0;k<20;k++){let best,bp=1e9;
+  for(let t=0;t<250;t++){const c=asc(pool.map(n=>[n,use[n]+rnd()*2]).sort((a,b)=>a[1]-b[1]).slice(0,5).map(x=>x[0]));
+   if(seen.has(c+''))continue;const sum=c.reduce((a,b)=>a+b),odd=c.filter(n=>n%2).length;
+   let p=(sum<60||sum>120?8:0)+(odd==0||odd==5?8:0);c.forEach((a,i)=>{p+=use[a]*6;c.slice(i+1).forEach(b=>p+=(pair[a+'-'+b]||0)*4)});
+   if(p<bp){bp=p;best=c}}
+  if(!best)break;seen.add(best+'');out.push(best);best.forEach((a,i)=>{use[a]++;best.slice(i+1).forEach(b=>pair[a+'-'+b]=(pair[a+'-'+b]||0)+1)})}
+ return out}
+function pickFinal(all,score){const list=[...new Map(all.map(c=>[c+'',c])).values()].sort((a,b)=>score(b)-score(a)),out=[],use={};
+ for(const[over,cap]of[[2,5],[3,8],[4,20],[5,99]])for(const c of list){if(out.length==20)return out;
+  if(!out.includes(c)&&c.every(n=>(use[n]||0)<cap)&&out.every(o=>c.filter(n=>o.includes(n)).length<=over)){out.push(c);c.forEach(n=>use[n]=(use[n]||0)+1)}}
+ return out}
+const table=(sets,sp)=>sets.length?'<div class="sets">'+sets.map((c,i)=>`<div class="set"><i>${i+1}</i>${c.map(n=>ball(n)).join('')}${sp&&sp.length?ball(sp[i%sp.length],'s'):''}</div>`).join('')+'</div>':'<p>Chưa đủ dữ liệu cho bảng này.</p>';
+function run(){
+ const from=Math.max(0,D.h.length-15),last=D.h.slice(from);
+ $('hist').innerHTML='<tr><th>STT<th>1<th>2<th>3<th>4<th>5<th>ĐB<th>Xóa</tr>'+last.map((r,k)=>`<tr><td>${from+k+1}${r.map((v,j)=>`<td>${j==5?'<b>':''}${v??'–'}`).join('')}<td><button data-i="${from+k}">${armed==from+k?'Chắc?':'×'}</button></tr>`).join('');
+ $('count').textContent=D.h.length?`Đã lưu ${D.h.length} kỳ, đang hiện ${last.length}.`:'Chưa có kỳ nào. Nhập 5 số ở trên rồi bấm “Lưu kỳ này” (nên có đủ 15 kỳ).';
+ const sc={};for(let n=1;n<=35;n++){let f=0,gap=last.length;last.forEach((r,i)=>{if(r.slice(0,5).includes(n)){f+=.5+(i+1)/last.length;gap=last.length-1-i}});sc[n]=f+Math.min(gap,8)*.15}
+ const rank=Object.keys(sc).map(Number).sort((a,b)=>sc[b]-sc[a]||a-b),P=last.length?rank.slice(0,20):[];
+ const M=uniq(D.q,35).slice(0,20),both=n=>P.includes(n)+M.includes(n);
+ const T=[...new Set([...P,...M])].sort((a,b)=>both(b)-both(a)||sc[b]-sc[a]).slice(0,20);
+ for(const[id,a]of[['P',P],['T',T]])$(id).innerHTML=a.length?asc(a).map((n,i)=>id=='P'?`<div class="set"><i>${i+1}</i>${ball(n)}</div>`:ball(n)).join(''):'<p>Chưa đủ dữ liệu.</p>';
+ const A=makeSets(asc(P),D.seed),B=makeSets(asc(M),D.seed+101),C=makeSets(asc(T),D.seed+202);
+ $('A').innerHTML=table(A);$('B').innerHTML=M.length?table(B):'<p>Chọn số ở bảng 3 rồi bấm “Nhập xong”.</p>';$('C').innerHTML=table(C);
+ const max=Math.max(...Object.values(sc))||1;
+ const F=pickFinal([...A,...B,...C],c=>c.reduce((t,n)=>t+sc[n]/max+(M.includes(n)?.3:0)+(P.includes(n)&&M.includes(n)?.3:0),0));
+ $('F').innerHTML=table(F,uniq(D.sq,12));
+ const list=a=>[['STT','Số'],...asc(a).map((n,i)=>[i+1,n])];
+ const sets=(a,sp=[])=>[['Bộ','Số 1','Số 2','Số 3','Số 4','Số 5',...(sp.length?['ĐB']:[])],...a.map((c,i)=>[i+1,...c,...(sp.length?[sp[i%sp.length]]:[])])];
+ R=[[['STT','1','2','3','4','5','ĐB'],...D.h.map((r,i)=>[i+1,...r.map(v=>v??'')])],list(P),list(M),list(T),list(uniq(D.sq,12)),sets(A),sets(B),sets(C),sets(F,uniq(D.sq,12))]}
+const names=['1-ket-qua','2-so-chuong-trinh','3-so-ca-nhan','4-tong-hop','5-so-dac-biet','6A','6B','6C','7-chon-loc'];
+const hosted=!!(window.claude&&window.claude.use);
+async function give(filename,data){
+ if(!hosted){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();return}
+ const d=await window.claude.use('downloads');if(!d)throw 0;await d.save({filename,data})}
+document.querySelectorAll('section').forEach((sec,i)=>{
+ const title=sec.querySelector('h2').textContent,bar=sec.appendChild(document.createElement('div'));bar.className='tools';
+ bar.innerHTML='<button class="go">Xuất Excel</button><button>In bảng</button><span role="status"></span>';
+ const[x,p]=bar.querySelectorAll('button'),m=bar.querySelector('span');
+ const act=async(fn,done)=>{if(R[i].length<2){m.textContent='Bảng chưa có dữ liệu.';return}
+  try{await fn();m.textContent=done}catch(e){m.textContent=e&&e.code=='declined'?'Đã hủy.':'Chưa lưu được, hãy thử mở bằng trình duyệt khác.'}};
+ x.onclick=()=>act(async()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(R[i]),names[i]);
+  await give('lotto-'+names[i]+'.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}))},'Đã tạo file Excel.');
+ p.onclick=()=>{const html='<h3>'+title+'</h3><table style="border-collapse:collapse;text-align:center">'+R[i].map(r=>'<tr>'+r.map(v=>'<td style="border:1px solid #666;padding:4px 10px">'+v).join('')).join('')+'</table>';
+  act(async()=>{if(hosted){await give('in-'+names[i]+'.html','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+html+'<script>onload=()=>print()<\/script>')}
+   else{$('print').innerHTML=html;document.body.classList.add('printing');window.print()}},hosted?'Mở file vừa lưu để in.':'')}});
+onafterprint=()=>document.body.classList.remove('printing');
+run();paint();
+</script></body></html>
