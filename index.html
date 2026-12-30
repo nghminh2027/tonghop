@@ -27,6 +27,11 @@
   .icon svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .app strong { display:block; font-weight:600; font-size:1rem; line-height:1.45; }
   .app span span { display:block; color:var(--muted); font-size:.85rem; margin-top:6px; }
+  button { font:inherit; font-weight:500; cursor:pointer; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 16px; }
+  button[aria-pressed="true"] { background:var(--road); border-color:var(--road); color:#14213d; }
+  button[hidden] { display:none; }
+  .sorting .app { cursor:grab; border-style:dashed; border-color:var(--muted); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .ghost { opacity:.35; }
   footer { color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding:20px 0 32px; }
 </style>
 </head>
@@ -39,12 +44,15 @@
 <main class="wrap">
   <div class="bar">
     <input id="search" type="search" placeholder="Tìm theo tên ứng dụng" aria-label="Tìm ứng dụng">
+    <button id="sort" type="button" aria-pressed="false" disabled>Sắp xếp</button>
+    <button id="reset" type="button" hidden>Về thứ tự mặc định</button>
     <p id="status" aria-live="polite">Đang tải danh sách...</p>
   </div>
   <ul id="list"></ul>
 </main>
 <footer><div class="wrap" id="foot"></div></footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 const onPages = location.hostname.endsWith('.github.io');
 const OWNER = onPages ? location.hostname.split('.')[0] : 'nghminh2027';
@@ -100,6 +108,52 @@ async function getInfo(file) {
 }
 
 let total = 0, note = '';
+// Thứ tự được lưu trên trình duyệt này; app mới tải lên sẽ nằm cuối danh sách
+const ORDER_KEY = 'order:' + OWNER + '/' + REPO;
+const sortBtn = document.getElementById('sort');
+const resetBtn = document.getElementById('reset');
+let sorting = false, sortable = null, defaultOrder = [];
+
+function loadOrder() {
+  try { return JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch (e) { return []; }
+}
+function saveOrder() {
+  try { localStorage.setItem(ORDER_KEY, JSON.stringify([...list.children].map(li => li.dataset.file))); }
+  catch (e) { statusText.textContent = 'Trình duyệt không cho lưu thứ tự.'; }
+}
+function applyOrder(order) {
+  const rank = li => { const i = order.indexOf(li.dataset.file); return i < 0 ? order.length : i; };
+  [...list.children].sort((a, b) => rank(a) - rank(b)).forEach(li => list.append(li));
+}
+function setSorting(on) {
+  sorting = on;
+  if (on) search.value = '';
+  filter();
+  search.disabled = on;
+  resetBtn.hidden = !on;
+  sortBtn.setAttribute('aria-pressed', on);
+  sortBtn.textContent = on ? 'Xong' : 'Sắp xếp';
+  list.classList.toggle('sorting', on);
+  if (sortable) sortable.option('disabled', !on);
+  if (on) statusText.textContent = 'Kéo thẻ để đổi vị trí, hoặc chọn thẻ rồi bấm phím mũi tên.';
+}
+sortBtn.addEventListener('click', () => setSorting(!sorting));
+resetBtn.addEventListener('click', () => {
+  try { localStorage.removeItem(ORDER_KEY); } catch (e) {}
+  applyOrder(defaultOrder);
+});
+list.addEventListener('click', e => { if (sorting) e.preventDefault(); });
+list.addEventListener('keydown', e => {
+  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!sorting || !step) return;
+  e.preventDefault();
+  const li = e.target.closest('li');
+  const other = step < 0 ? li.previousElementSibling : li.nextElementSibling;
+  if (!other) return;
+  step < 0 ? other.before(li) : other.after(li);
+  e.target.focus();
+  saveOrder();
+});
 function filter() {
   // Bỏ dấu để gõ "lich thi" vẫn tìm được "Lịch Thi"
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -130,6 +184,10 @@ async function main() {
     }
     list.append(li);
   }
+  defaultOrder = data.files;
+  applyOrder(loadOrder());
+  if (window.Sortable) sortable = Sortable.create(list, { disabled: true, animation: 150, ghostClass: 'ghost', onEnd: saveOrder });
+  sortBtn.disabled = false;
   filter();
 }
 
