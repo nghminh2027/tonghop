@@ -154,6 +154,7 @@ list.addEventListener('keydown', e => {
   e.target.focus();
   saveOrder();
 });
+
 function filter() {
   // Bỏ dấu để gõ "lich thi" vẫn tìm được "Lịch Thi"
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
