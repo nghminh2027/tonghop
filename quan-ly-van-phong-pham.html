@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý Văn phòng phẩm & Vật tư</title>
+<style>
+:root{--p:#1d4ed8;--bg:#f1f5f9;--c:#fff;--t:#0f172a;--m:#64748b;--b:#e2e8f0;--r:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.45 system-ui,'Segoe UI',sans-serif;background:var(--bg);color:var(--t)}
+header{background:linear-gradient(120deg,#1e3a8a,#2563eb);color:#fff;padding:18px}
+.w{max-width:1150px;margin:auto}
+nav{background:var(--c);border-bottom:1px solid var(--b);position:sticky;top:0;z-index:2}
+nav .w{display:flex;overflow-x:auto}
+nav button{border:0;background:none;padding:13px 16px;white-space:nowrap;cursor:pointer;color:var(--m);font:inherit;border-bottom:3px solid transparent}
+nav button.on{color:var(--p);border-color:var(--p);font-weight:600}
+main{padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+label{font-size:13px;color:var(--m);display:block}
+input,select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.btn{background:var(--p);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;margin:2px}
+.btn.s{background:#e2e8f0;color:var(--t)}.btn.d{background:#fee2e2;color:var(--r)}
+.x{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--b);text-align:left}
+th{background:#f8fafc;white-space:nowrap}
+.n{text-align:right;white-space:nowrap}
+tr.low td{background:#fef2f2;color:#991b1b}
+.line{display:grid;grid-template-columns:1fr 100px auto;gap:8px;margin-bottom:8px}
+.stat b{display:block;font-size:24px}
+footer{text-align:center;color:var(--m);padding:16px;font-size:13px}
+#print{display:none}
+@media print{
+ @page{size:A4;margin:20mm 15mm 20mm 25mm}
+ body{background:#fff;color:#000}
+ body>*:not(#print){display:none!important}
+ #print{display:block;font:13pt/1.4 'Times New Roman',serif}
+ #print table{font-size:12pt;margin:10px 0}
+ #print th,#print td{border:1px solid #000;padding:4px 6px;background:none}
+ #print tr{break-inside:avoid}
+ .hd,.sg{display:flex;justify-content:space-between;text-align:center;gap:10px}
+ .hd>div,.sg>div{flex:1}
+ .sg{margin-top:14px;break-inside:avoid}.sg>div{height:36mm}
+ #print h3{text-align:center;margin:18px 0 6px;font-size:15pt}
+}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>📦 Quản lý Văn phòng phẩm & Vật tư tiêu hao</h1><p>Phòng Tổ chức - Hành chính – Trường CĐ GTVT Trung ương III</p></div></header>
+<nav><div class="w" id="nav"></div></nav>
+<main class="w">
+<section id="s0">
+ <div class="g" id="stats"></div>
+ <div class="card"><h2>🔴 Vật tư sắp hết (tồn ≤ định mức)</h2><div class="x" id="low"></div>
+ <button class="btn" data-a="printBuy">🖨 In phiếu đề xuất mua sắm</button></div>
+</section>
+<section id="s1">
+ <form class="card" id="fItem"><h2>Thêm / sửa vật tư</h2><input type="hidden" name="id">
+  <div class="g">
+   <label>Mã vật tư<input name="code" required></label>
+   <label>Tên vật tư<input name="name" required></label>
+   <label>Đơn vị tính<input name="unit" required></label>
+   <label>Định mức tối thiểu<input name="min" type="number" min="0" required></label>
+   <label>Nhóm<select name="grp"><option>Văn phòng phẩm</option><option>Dụng cụ vệ sinh</option></select></label><label>Đơn giá chưa VAT<input name="price0" type="number" min="0" required></label><label>VAT (%)<input name="vat" type="number" min="0" value="8" required></label>
+   <label>Tồn đầu (chỉ khi thêm mới)<input name="stock" type="number" min="0" value="0"></label>
+  </div><button class="btn">Lưu</button> <button type="reset" class="btn s">Làm mới</button>
+ </form>
+ <div class="card"><input id="q" placeholder="🔍 Tìm theo mã hoặc tên"><div class="x" id="items"></div></div>
+</section>
+<section id="s2">
+ <form class="card" id="fIn"><h2>Phiếu nhập kho</h2>
+  <div class="g">
+   <label>Ngày nhập<input name="date" type="date" required></label>
+   <label>Số hóa đơn / chứng từ<input name="doc" required></label>
+   <label>Nhà cung cấp<input name="sup" required></label>
+   <label>Vật tư<select name="item" required></select></label>
+   <label>Số lượng<input name="qty" type="number" min="1" step="1" required></label>
+   <label>Đơn giá đã gồm VAT (đ)<input name="price" type="number" min="0" required></label>
+  </div><p>Thành tiền: <b id="inSum">0 đ</b></p><button class="btn">Nhập kho</button>
+ </form>
+ <div class="card"><h2>Lịch sử nhập</h2><div class="x" id="ins"></div></div>
+</section>
+<section id="s3">
+ <form class="card" id="fOut"><h2>Phiếu xuất kho / cấp phát</h2>
+  <div class="g">
+   <label>Ngày xuất<input name="date" type="date" required></label>
+   <label>Khoa / phòng nhận<input name="dept" list="depts" required></label>
+   <label>Người nhận<input name="receiver" required></label>
+   <label>Lý do cấp phát<input name="reason" required></label>
+  </div><datalist id="depts"></datalist>
+  <div id="lines"></div>
+  <button type="button" class="btn s" data-a="addLine">+ Thêm vật tư</button> <button class="btn">Xuất kho</button>
+ </form>
+ <div class="card"><h2>Lịch sử cấp phát</h2><div class="x" id="outs"></div></div>
+</section>
+<section id="s4">
+ <div class="card"><h2>Sổ theo dõi vật tư (Xuất – Nhập – Tồn)</h2>
+  <div class="g"><label>Từ ngày<input id="from" type="date"></label><label>Đến ngày<input id="to" type="date"></label>
+   <label>Nhóm<select id="grp"><option value="">Tất cả</option><option>Văn phòng phẩm</option><option>Dụng cụ vệ sinh</option></select></label>
+   <label>Khoa / phòng<select id="fdept"></select></label></div>
+  <div class="x" id="report"></div>
+  <button class="btn" data-a="xlsx">⬇ Xuất Excel theo mẫu</button><button class="btn s" data-a="printBook">🖨 In sổ (A4 ngang)</button>
+ </div>
+</section>
+<section id="s5">
+ <div class="card"><h2>Thông tin in phiếu</h2><div class="g">
+  <label>Cơ quan chủ quản<input id="boss"></label><label>Tên trường<input id="school"></label><label>Địa danh<input id="city"></label><label>Người lập<input id="maker"></label></div></div>
+ <div class="card"><h2>Sao lưu & khôi phục</h2>
+  <button class="btn" data-a="backup">⬇ Xuất file JSON</button>
+  <label>Khôi phục từ file JSON<input type="file" id="file" accept=".json"></label>
+  <button class="btn d" data-a="reset" style="margin-top:12px">Khôi phục dữ liệu từ file Excel</button>
+ </div>
+</section>
+</main>
+<footer>Dữ liệu lưu trên trình duyệt của máy này. Hãy sao lưu JSON định kỳ.</footer>
+<div id="print"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+const KEY='vpp_tc3_v2',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>Number(n||0).toLocaleString('vi-VN');
+const money=n=>num(n)+' đ';
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dmy=d=>d.split('-').reverse().join('/');
+const uid=()=>Date.now()+Math.floor(Math.random()*1000);
+
+function sample(){return {"seq":3,"cfg":{"boss":"TRƯỜNG CAO ĐẲNG GTVT TRUNG ƯƠNG III","school":"PHÒNG TỔ CHỨC - HÀNH CHÍNH","city":"TP. Hồ Chí Minh","maker":"Nguyễn Hùng Minh"},"items":[{"id":1,"code":"VT001","name":"Giấy in A4 Ikplus","unit":"Ram","grp":"Văn phòng phẩm","min":0,"price":83160,"price0":77000,"vat":8,"stock":0,"since":""},{"id":2,"code":"VT002","name":"Bút bi Thiên Long TL-095 xanh","unit":"cây","grp":"Văn phòng phẩm","min":0,"price":8640,"price0":8000,"vat":8,"stock":0,"since":""},{"id":3,"code":"VT003","name":"Bút bi Thiên Long TL-089 đỏ","unit":"cây","grp":"Văn phòng phẩm","min":0,"price":3780,"price0":3500,"vat":8,"stock":0,"since":""},{"id":4,"code":"VT004","name":"Bút lông dầu Thiên Long PM09","unit":"cây","grp":"Văn phòng phẩm","min":0,"price":10584,"price0":9800,"vat":8,"stock":0,"since":""},{"id":5,"code":"VT005","name":"Bìa nút A4 có in FO-CBF01","unit":"Cái","grp":"Văn phòng phẩm","min":0,"price":3456,"price0":3200,"vat":8,"stock":0,"since":""},{"id":6,"code":"VT006","name":"Keo dán giấy TL-G08-30ml","unit":"Chai","grp":"Văn phòng phẩm","min":0,"price":3780,"price0":3500,"vat":8,"stock":0,"since":""},{"id":7,"code":"VT007","name":"Băng keo trong 48mm*100y","unit":"Cuộn ","grp":"Văn phòng phẩm","min":0,"price":14040,"price0":13000,"vat":8,"stock":0,"since":""},{"id":8,"code":"VT008","name":"Băng keo 2 mặt 24mm","unit":"Cuộn ","grp":"Văn phòng phẩm","min":0,"price":6480,"price0":6000,"vat":8,"stock":0,"since":""},{"id":9,"code":"VT009","name":"Bút dạ quang Thiên Long HL-012","unit":"Cây","grp":"Văn phòng phẩm","min":0,"price":11340,"price0":10500,"vat":8,"stock":0,"since":""},{"id":10,"code":"VT010","name":"Kéo cắt giấy cỡ trung","unit":"Cây","grp":"Văn phòng phẩm","min":0,"price":14580,"price0":13500,"vat":8,"stock":0,"since":""},{"id":11,"code":"VT011","name":"Bộ lau nhà 360 độ","unit":"Bộ","grp":"Văn phòng phẩm","min":0,"price":264600,"price0":245000,"vat":8,"stock":0,"since":""},{"id":12,"code":"VT012","name":"Nước lau sàn 3,8kg","unit":"Can","grp":"Văn phòng phẩm","min":0,"price":97200,"price0":90000,"vat":8,"stock":0,"since":""},{"id":13,"code":"VT013","name":"Nước rửa tay Lifebuoy 450g","unit":"Chai","grp":"Văn phòng phẩm","min":0,"price":82080,"price0":76000,"vat":8,"stock":0,"since":""},{"id":14,"code":"VT014","name":"Túi rác cuộn – Trung 55x65cm","unit":"Kg","grp":"Văn phòng phẩm","min":0,"price":38880,"price0":36000,"vat":8,"stock":0,"since":""},{"id":15,"code":"VT015","name":"Khăn lau đa năng 3T","unit":"Cái","grp":"Văn phòng phẩm","min":0,"price":8640,"price0":8000,"vat":8,"stock":0,"since":""},{"id":16,"code":"VT016","name":"Bút lông bảng Thiên Long WB03","unit":"Cây","grp":"Văn phòng phẩm","min":0,"price":8640,"price0":8000,"vat":8,"stock":0,"since":""},{"id":17,"code":"VT017","name":"Xịt loại côn trùng","unit":"Chai","grp":"Văn phòng phẩm","min":0,"price":64800,"price0":60000,"vat":8,"stock":0,"since":""},{"id":18,"code":"VT018","name":"Sổ da CK 7","unit":"Cuốn","grp":"Văn phòng phẩm","min":0,"price":27000,"price0":25000,"vat":8,"stock":0,"since":""},{"id":19,"code":"VT019","name":"Pin Maxell 2A","unit":"Cái","grp":"Văn phòng phẩm","min":0,"price":3240,"price0":3000,"vat":8,"stock":0,"since":""},{"id":20,"code":"VT020","name":"Pin Maxell 3A","unit":"Cái","grp":"Văn phòng phẩm","min":0,"price":3240,"price0":3000,"vat":8,"stock":0,"since":""},{"id":21,"code":"VT021","name":"Chổi bông cỏ cán nhựa 35","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":37800,"price0":35000,"vat":8,"stock":0,"since":""},{"id":22,"code":"VT022","name":"Chổi quét sân 42","unit":"Cái","grp":"Dụng cụ vệ sinh","min":0,"price":45360,"price0":42000,"vat":8,"stock":0,"since":""},{"id":23,"code":"VT023","name":"Nước tẩy rửa diệt khuẩn Duck","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":46440,"price0":43000,"vat":8,"stock":0,"since":""},{"id":24,"code":"VT024","name":"Nước rửa chén Sunlighit chanh 100","unit":"Lít","grp":"Dụng cụ vệ sinh","min":0,"price":30240,"price0":28000,"vat":8,"stock":0,"since":""},{"id":25,"code":"VT025","name":"Nước lau kính Thái bảo","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":32400,"price0":30000,"vat":8,"stock":0,"since":""},{"id":26,"code":"VT026","name":"Nước rửa tay lifeboy (chai 600ml)","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":77760,"price0":72000,"vat":8,"stock":0,"since":""},{"id":27,"code":"VT027","name":"Cây lau vắt tròn tốt Homeinno","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":135000,"price0":125000,"vat":8,"stock":0,"since":""},{"id":28,"code":"VT028","name":"Cây lau nhà dẹp vĩnh lộc","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":97200,"price0":90000,"vat":8,"stock":0,"since":""},{"id":29,"code":"VT029","name":"Chai xịt côn trùng","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":62640,"price0":58000,"vat":8,"stock":0,"since":""},{"id":30,"code":"VT030","name":"Bịch rác cực đại 78x100cn","unit":"Kg","grp":"Dụng cụ vệ sinh","min":0,"price":32400,"price0":30000,"vat":8,"stock":0,"since":""},{"id":31,"code":"VT031","name":"Bịch rác size tiểu 45x55","unit":"Kg","grp":"Dụng cụ vệ sinh","min":0,"price":31320,"price0":29000,"vat":8,"stock":0,"since":""},{"id":32,"code":"VT032","name":"Khẩu trang y tế An tâm","unit":"Hộp","grp":"Dụng cụ vệ sinh","min":0,"price":30240,"price0":28000,"vat":8,"stock":0,"since":""},{"id":33,"code":"VT033","name":"Khăn đa năng 22","unit":"Cái","grp":"Dụng cụ vệ sinh","min":0,"price":23760,"price0":22000,"vat":8,"stock":0,"since":""},{"id":34,"code":"VT034","name":"Cước trắng 7","unit":"Miếng","grp":"Dụng cụ vệ sinh","min":0,"price":7560,"price0":7000,"vat":8,"stock":0,"since":""},{"id":35,"code":"VT035","name":"Thùng rác","unit":"Cái","grp":"Dụng cụ vệ sinh","min":0,"price":950400,"price0":880000,"vat":8,"stock":0,"since":""},{"id":36,"code":"VT036","name":"Nước thông bồn cầu 55","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":59400,"price0":55000,"vat":8,"stock":0,"since":""},{"id":37,"code":"VT037","name":"Bao tay cao su 25","unit":"Cặp","grp":"Dụng cụ vệ sinh","min":0,"price":27000,"price0":25000,"vat":8,"stock":0,"since":""},{"id":38,"code":"VT038","name":"Cước xanh 6","unit":"Miếng","grp":"Dụng cụ vệ sinh","min":0,"price":6480,"price0":6000,"vat":8,"stock":0,"since":""},{"id":39,"code":"VT039","name":"Cây chà buồn cầu tròn 20","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":21600,"price0":20000,"vat":8,"stock":0,"since":""},{"id":40,"code":"VT040","name":"Cây chà bồn vệ sinh dẹp 15","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":16200,"price0":15000,"vat":8,"stock":0,"since":""},{"id":41,"code":"VT041","name":"Xà bông ô mô bịch 6kg","unit":"Bịch","grp":"Dụng cụ vệ sinh","min":0,"price":280800,"price0":260000,"vat":8,"stock":0,"since":""},{"id":42,"code":"VT042","name":"Găng tay BHLD ngà 60","unit":"Cặp","grp":"Dụng cụ vệ sinh","min":0,"price":10800,"price0":10000,"vat":8,"stock":0,"since":""},{"id":43,"code":"VT043","name":"Chổi bông cỏ cán nhựa","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":7,"since":"2026-08-15"},{"id":44,"code":"VT044","name":"Chổi chà xương dừa quét sân vườn","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":2,"since":"2026-08-15"},{"id":45,"code":"VT045","name":"Nước tẩy con vịt","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":8,"since":"2026-08-15"},{"id":46,"code":"VT046","name":"Nước rửa ly chén Sunlight (chai 1,45L)","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":5,"since":"2026-08-15"},{"id":47,"code":"VT047","name":"Nước lau kính","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":6,"since":"2026-08-15"},{"id":48,"code":"VT048","name":"Ca múc nước 16cm","unit":"Cái","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":3,"since":"2026-08-15"},{"id":49,"code":"VT049","name":"Nước rửa tay Lifebuoy 600ML","unit":"Chai","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":8,"since":"2026-08-15"},{"id":50,"code":"VT050","name":"Bịch đựng rác lớn size 90x120","unit":"Cuộn","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":34,"since":"2026-08-15"},{"id":51,"code":"VT051","name":"Bịch đựng rác nhỏ size 44x54","unit":"Cuộn","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":20,"since":"2026-08-15"},{"id":52,"code":"VT052","name":"Khăn đa năng","unit":"Cái","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":20,"since":"2026-08-15"},{"id":53,"code":"VT053","name":"Bao tay cao su","unit":"Đôi","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":5,"since":"2026-08-15"},{"id":54,"code":"VT054","name":"Cây lau inox san hô 45cm","unit":"Cây","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":4,"since":"2026-08-15"},{"id":55,"code":"VT055","name":"Miếng lau san hô 45cm","unit":"Miếng","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":4,"since":"2026-08-15"},{"id":56,"code":"VT056","name":"Xà bông ô mô (Bịch 6Kg)","unit":"Bịch","grp":"Dụng cụ vệ sinh","min":0,"price":0,"price0":0,"vat":8,"stock":1,"since":"2026-08-15"}],"ins":[{"id":1000,"date":"2026-04-09","doc":"528","sup":"","itemId":1,"qty":3,"price":83160},{"id":1001,"date":"2026-04-09","doc":"528","sup":"","itemId":2,"qty":40,"price":8640},{"id":1002,"date":"2026-04-09","doc":"528","sup":"","itemId":3,"qty":20,"price":3780},{"id":1003,"date":"2026-04-09","doc":"528","sup":"","itemId":4,"qty":10,"price":10584},{"id":1004,"date":"2026-04-09","doc":"528","sup":"","itemId":5,"qty":20,"price":3456},{"id":1005,"date":"2026-04-09","doc":"528","sup":"","itemId":6,"qty":12,"price":3780},{"id":1006,"date":"2026-04-09","doc":"528","sup":"","itemId":7,"qty":2,"price":14040},{"id":1007,"date":"2026-04-09","doc":"528","sup":"","itemId":8,"qty":2,"price":6480},{"id":1008,"date":"2026-04-09","doc":"528","sup":"","itemId":9,"qty":5,"price":11340},{"id":1009,"date":"2026-04-09","doc":"528","sup":"","itemId":10,"qty":2,"price":14580},{"id":1010,"date":"2026-04-09","doc":"528","sup":"","itemId":11,"qty":1,"price":264600},{"id":1011,"date":"2026-04-09","doc":"528","sup":"","itemId":12,"qty":1,"price":97200},{"id":1012,"date":"2026-04-09","doc":"528","sup":"","itemId":13,"qty":2,"price":82080},{"id":1013,"date":"2026-04-09","doc":"528","sup":"","itemId":14,"qty":3,"price":38880},{"id":1014,"date":"2026-04-09","doc":"528","sup":"","itemId":15,"qty":5,"price":8640},{"id":1015,"date":"2026-04-09","doc":"528","sup":"","itemId":16,"qty":20,"price":8640},{"id":1016,"date":"2026-04-09","doc":"528","sup":"","itemId":17,"qty":4,"price":64800},{"id":1017,"date":"2026-04-09","doc":"528","sup":"","itemId":18,"qty":3,"price":27000},{"id":1018,"date":"2026-04-09","doc":"528","sup":"","itemId":19,"qty":40,"price":3240},{"id":1019,"date":"2026-04-09","doc":"528","sup":"","itemId":20,"qty":20,"price":3240},{"id":1020,"date":"2026-08-03","doc":"2830","sup":"","itemId":21,"qty":17,"price":37800},{"id":1021,"date":"2026-08-03","doc":"2830","sup":"","itemId":22,"qty":8,"price":45360},{"id":1022,"date":"2026-08-03","doc":"2830","sup":"","itemId":23,"qty":38,"price":46440},{"id":1023,"date":"2026-08-03","doc":"2830","sup":"","itemId":24,"qty":7,"price":30240},{"id":1024,"date":"2026-08-03","doc":"2830","sup":"","itemId":25,"qty":6,"price":32400},{"id":1025,"date":"2026-08-03","doc":"2830","sup":"","itemId":26,"qty":3,"price":77760},{"id":1026,"date":"2026-08-03","doc":"2830","sup":"","itemId":27,"qty":9,"price":135000},{"id":1027,"date":"2026-08-03","doc":"2830","sup":"","itemId":28,"qty":2,"price":97200},{"id":1028,"date":"2026-08-03","doc":"1324","sup":"","itemId":29,"qty":12,"price":62640},{"id":1029,"date":"2026-08-03","doc":"2866","sup":"","itemId":30,"qty":49,"price":32400},{"id":1030,"date":"2026-08-03","doc":"2830","sup":"","itemId":31,"qty":8,"price":31320},{"id":1031,"date":"2026-08-03","doc":"2830","sup":"","itemId":32,"qty":8,"price":30240},{"id":1032,"date":"2026-08-03","doc":"2830","sup":"","itemId":33,"qty":30,"price":23760},{"id":1033,"date":"2026-08-03","doc":"2830","sup":"","itemId":34,"qty":6,"price":7560},{"id":1034,"date":"2026-08-03","doc":"2830","sup":"","itemId":35,"qty":4,"price":950400},{"id":1035,"date":"2026-08-03","doc":"2830","sup":"","itemId":36,"qty":10,"price":59400},{"id":1036,"date":"2026-08-03","doc":"2830","sup":"","itemId":37,"qty":5,"price":27000},{"id":1037,"date":"2026-08-03","doc":"2830","sup":"","itemId":38,"qty":6,"price":6480},{"id":1038,"date":"2026-08-03","doc":"2830","sup":"","itemId":39,"qty":8,"price":21600},{"id":1039,"date":"2026-08-03","doc":"2830","sup":"","itemId":40,"qty":3,"price":16200},{"id":1040,"date":"2026-08-03","doc":"2830","sup":"","itemId":41,"qty":1,"price":280800},{"id":1041,"date":"2026-08-03","doc":"2830","sup":"","itemId":42,"qty":5,"price":10800}],"outs":[{"id":2000,"no":"PX001","date":"2026-04-10","dept":"(Chưa ghi trong file)","receiver":"","reason":"Chuyển từ file Excel","lines":[{"itemId":1,"qty":2,"price":83160},{"itemId":2,"qty":10,"price":8640},{"itemId":3,"qty":10,"price":3780},{"itemId":4,"qty":7,"price":10584},{"itemId":5,"qty":5,"price":3456},{"itemId":6,"qty":5,"price":3780},{"itemId":7,"qty":2,"price":14040},{"itemId":8,"qty":2,"price":6480},{"itemId":9,"qty":5,"price":11340},{"itemId":10,"qty":2,"price":14580},{"itemId":11,"qty":1,"price":264600},{"itemId":12,"qty":1,"price":97200},{"itemId":13,"qty":2,"price":82080},{"itemId":14,"qty":3,"price":38880},{"itemId":15,"qty":5,"price":8640},{"itemId":16,"qty":8,"price":8640},{"itemId":17,"qty":4,"price":64800},{"itemId":18,"qty":3,"price":27000},{"itemId":19,"qty":10,"price":3240},{"itemId":20,"qty":10,"price":3240}]},{"id":2001,"no":"PX002","date":"2026-08-13","dept":"(Chưa ghi trong file)","receiver":"","reason":"Chuyển từ file Excel","lines":[{"itemId":1,"qty":1,"price":83160},{"itemId":2,"qty":30,"price":8640},{"itemId":3,"qty":10,"price":3780},{"itemId":4,"qty":3,"price":10584},{"itemId":5,"qty":15,"price":3456},{"itemId":6,"qty":7,"price":3780},{"itemId":16,"qty":12,"price":8640},{"itemId":19,"qty":30,"price":3240},{"itemId":20,"qty":10,"price":3240},{"itemId":21,"qty":17,"price":37800},{"itemId":22,"qty":4,"price":45360},{"itemId":23,"qty":14,"price":46440},{"itemId":24,"qty":7,"price":30240},{"itemId":25,"qty":6,"price":32400},{"itemId":26,"qty":3,"price":77760},{"itemId":27,"qty":9,"price":135000},{"itemId":28,"qty":2,"price":97200},{"itemId":29,"qty":12,"price":62640},{"itemId":30,"qty":28,"price":32400},{"itemId":31,"qty":8,"price":31320},{"itemId":32,"qty":8,"price":30240},{"itemId":33,"qty":30,"price":23760},{"itemId":34,"qty":6,"price":7560},{"itemId":35,"qty":4,"price":950400},{"itemId":36,"qty":10,"price":59400},{"itemId":37,"qty":5,"price":27000},{"itemId":38,"qty":6,"price":6480},{"itemId":39,"qty":8,"price":21600},{"itemId":40,"qty":3,"price":16200},{"itemId":41,"qty":1,"price":280800},{"itemId":42,"qty":5,"price":10800}]},{"id":2002,"no":"PX003","date":"2026-08-15","dept":"(Chưa ghi trong file)","receiver":"","reason":"Chuyển từ file Excel","lines":[{"itemId":22,"qty":4,"price":45360},{"itemId":23,"qty":24,"price":46440},{"itemId":30,"qty":21,"price":32400}]}]}}
+// Ép kiểu toàn bộ dữ liệu đọc vào (chống file lỗi hoặc chứa mã độc)
+function clean(d){
+ const S=v=>String(v??''),N=v=>{const n=Number(v);if(!Number.isFinite(n)||n<0)throw 0;return n};
+ const o={seq:N(d.seq),cfg:{boss:S(d.cfg.boss),school:S(d.cfg.school),city:S(d.cfg.city),maker:S(d.cfg.maker)},
+  items:d.items.map(x=>({id:N(x.id),code:S(x.code),name:S(x.name),unit:S(x.unit),min:N(x.min),price:N(x.price),stock:N(x.stock),grp:S(x.grp),price0:N(x.price0),vat:N(x.vat),since:S(x.since)})),
+  ins:d.ins.map(x=>({id:N(x.id),date:S(x.date),doc:S(x.doc),sup:S(x.sup),itemId:N(x.itemId),qty:N(x.qty),price:N(x.price)})),
+  outs:d.outs.map(x=>({id:N(x.id),no:S(x.no),date:S(x.date),dept:S(x.dept),receiver:S(x.receiver),reason:S(x.reason),lines:x.lines.map(l=>({itemId:N(l.itemId),qty:N(l.qty),price:N(l.price)}))}))};
+ const has=id=>o.items.some(i=>i.id===id);
+ if(!o.ins.every(x=>has(x.itemId))||!o.outs.every(x=>x.lines.every(l=>has(l.itemId))))throw 0;
+ return o;
+}
+let db,canSave=true;
+try{const r=localStorage.getItem(KEY);db=r?clean(JSON.parse(r)):sample()}
+catch(e){db=sample();canSave=false;alert('Không đọc được dữ liệu đã lưu. Ứng dụng hiển thị dữ liệu mẫu và không ghi đè. Hãy khôi phục từ file JSON.')}
+function save(){
+ if(canSave)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Không lưu được. Hãy xuất file JSON ngay.')}
+ render();
+}
+const item=id=>db.items.find(i=>i.id===id);
+const opts=()=>'<option value="">-- Chọn vật tư --</option>'+db.items.map(i=>`<option value="${i.id}">${esc(i.code+' - '+i.name)} (tồn ${i.stock})</option>`).join('');
+const table=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${h.length}">Chưa có dữ liệu</td></tr>`}</tbody></table>`;
+const btn=(a,id,t,c='s')=>`<button type="button" class="btn ${c}" data-a="${a}" data-id="${id}">${t}</button>`;
+const lows=()=>db.items.filter(i=>i.stock<=i.min);
+
+function renderItems(){
+ const q=$('#q').value.toLowerCase();
+ $('#items').innerHTML=table(['Mã','Tên','ĐVT','Tồn','Định mức','Đơn giá',''],db.items.filter(i=>(i.code+' '+i.name).toLowerCase().includes(q)).map(i=>`<tr class="${i.stock<=i.min?'low':''}"><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${num(i.stock)}</td><td class="n">${num(i.min)}</td><td class="n">${money(i.price)}</td><td>${btn('edit',i.id,'Sửa')}${btn('delItem',i.id,'Xóa','d')}</td></tr>`));
+}
+function book(){
+ const a=$('#from').value,b=$('#to').value||today(),g=$('#grp').value,dp=$('#fdept').value,sum=l=>l.reduce((s,x)=>s+x.qty,0);
+ const rows=db.items.filter(i=>(!g||i.grp===g)&&i.since<=b).map(i=>{
+  const ni=db.ins.filter(x=>x.itemId===i.id),xu=db.outs.flatMap(o=>o.lines.filter(l=>l.itemId===i.id).map(l=>({date:o.date,dept:o.dept,qty:l.qty})));
+  const inP=x=>x.date>=a&&x.date<=b,N=ni.filter(inP),X=xu.filter(x=>inP(x)&&(!dp||x.dept===dp));
+  const end=i.stock-sum(ni.filter(x=>x.date>b))+sum(xu.filter(x=>x.date>b)),n=sum(N),out=sum(xu.filter(inP));
+  const last=ni.filter(x=>x.date<=b).sort((p,q)=>p.date.localeCompare(q.date)).pop();
+  return {i,doc:last?last.doc:'',dn:last?dmy(last.date):'',dx:X.length?dmy(X.map(x=>x.date).sort().pop()):'',q:[end-n+out,n,sum(X),end]};
+ }).filter(r=>dp?r.q[2]:r.q.some(x=>x));
+ return {a,b,rows};
+}
+const HEAD=['Stt','Số hiệu CT','Ngày nhập','Ngày xuất','Tên hàng','ĐVT','Đơn giá'];
+const GRPS=['TỒN ĐẦU KỲ','NHẬP TRONG KỲ','XUẤT TRONG KỲ','TỒN CUỐI KỲ'];
+function bookHTML(){
+ const {rows}=book(),T=[0,0,0,0],M=[0,0,0,0];
+ const body=rows.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.doc)}</td><td>${r.dn}</td><td>${r.dx}</td><td>${esc(r.i.name)}</td><td>${esc(r.i.unit)}</td><td class="n">${num(r.i.price)}</td>${r.q.map((q,j)=>{T[j]+=q;M[j]+=q*r.i.price;return `<td class="n">${num(q)}</td><td class="n">${num(q*r.i.price)}</td>`}).join('')}<td></td></tr>`).join('');
+ return `<table><thead><tr>${HEAD.map(x=>`<th rowspan="2">${x}</th>`).join('')}${GRPS.map(x=>`<th colspan="2">${x}</th>`).join('')}<th rowspan="2">Ghi chú</th></tr><tr>${'<th>SL</th><th>Thành tiền</th>'.repeat(4)}</tr></thead><tbody>${body}<tr><td colspan="7"><b>Tổng cộng</b></td>${T.map((t,j)=>`<td class="n"><b>${num(t)}</b></td><td class="n"><b>${num(M[j])}</b></td>`).join('')}<td></td></tr></tbody></table>`;
+}
+function renderReport(){$('#report').innerHTML=bookHTML()}
+function render(){
+ const low=lows();
+ $('#stats').innerHTML=[['Mặt hàng',db.items.length],['Sắp hết',low.length],['Giá trị tồn (giá tham khảo)',money(db.items.reduce((s,i)=>s+i.stock*i.price,0))]].map(a=>`<div class="card stat">${a[0]}<b>${a[1]}</b></div>`).join('');
+ $('#low').innerHTML=table(['Mã','Tên','ĐVT','Tồn','Định mức','SL đề xuất'],low.map(i=>`<tr class="low"><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td>${i.stock}</td><td>${i.min}</td><td><input type="number" min="0" data-buy="${i.id}" value="${Math.max(i.min*2-i.stock,1)}" style="width:90px"></td></tr>`));
+ renderItems();
+ $('#fIn').item.innerHTML=opts();
+ document.querySelectorAll('#lines select').forEach(s=>{const v=s.value;s.innerHTML=opts();s.value=v});
+ $('#ins').innerHTML=table(['Ngày','Chứng từ','Nhà cung cấp','Vật tư','SL','Đơn giá','Thành tiền',''],[...db.ins].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${esc(dmy(x.date))}</td><td>${esc(x.doc)}</td><td>${esc(x.sup)}</td><td>${esc(item(x.itemId).name)}</td><td class="n">${x.qty}</td><td class="n">${money(x.price)}</td><td class="n">${money(x.qty*x.price)}</td><td>${btn('delIn',x.id,'Hủy','d')}</td></tr>`));
+ $('#outs').innerHTML=table(['Số phiếu','Ngày','Khoa/phòng','Người nhận','Vật tư',''],[...db.outs].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(dmy(x.date))}</td><td>${esc(x.dept)}</td><td>${esc(x.receiver)}</td><td>${x.lines.map(l=>esc(item(l.itemId).name)+' × '+l.qty).join('<br>')}</td><td>${btn('printOut',x.id,'🖨 In')}${btn('delOut',x.id,'Hủy','d')}</td></tr>`));
+ const depts=[...new Set(db.outs.map(x=>x.dept))],cur=$('#fdept').value;
+ $('#depts').innerHTML=depts.map(d=>`<option value="${esc(d)}">`).join('');
+ $('#fdept').innerHTML='<option value="">Toàn trường (N-X-T)</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join('');
+ $('#fdept').value=depts.includes(cur)?cur:'';
+ ['boss','school','city','maker'].forEach(k=>$('#'+k).value=db.cfg[k]);
+ renderReport();
+}
+function addLine(){
+ const e=document.createElement('div');e.className='line';
+ e.innerHTML=`<select required>${opts()}</select><input type="number" min="1" step="1" placeholder="SL" required><button type="button" class="btn d" data-a="delLine">✕</button>`;
+ $('#lines').append(e);
+}
+function doPrint(title,meta,head,rows,signs){
+ const c=db.cfg,[y,m,d]=today().split('-');
+ $('#print').innerHTML=`<div class="hd"><div>${esc(c.boss)}<br><b><u>${esc(c.school)}</u></b></div><div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><u>Độc lập - Tự do - Hạnh phúc</u></b><br><i>${esc(c.city)}, ngày ${d} tháng ${m} năm ${y}</i></div></div><h3>${title}</h3>${meta}${table(head,rows)}<div class="sg">${signs.map(s=>`<div><b>${s}</b><br><i>(Ký, ghi rõ họ tên)</i></div>`).join('')}</div>`;
+ window.print();
+}
+function download(name,text,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const act={
+ tab(i){document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k===i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k===i))},
+ addLine,
+ delLine(_,el){if($('#lines').children.length>1)el.parentNode.remove()},
+ edit(id){const f=$('#fItem'),i=item(id);['id','code','name','unit','min','grp','price0','vat','stock'].forEach(k=>f.elements[k].value=i[k]);f.elements.stock.disabled=true;f.scrollIntoView()},
+ delItem(id){
+  if(db.ins.some(x=>x.itemId===id)||db.outs.some(x=>x.lines.some(l=>l.itemId===id)))return alert('Vật tư đã phát sinh nhập/xuất, không thể xóa.');
+  if(confirm('Xóa vật tư này?')){db.items=db.items.filter(i=>i.id!==id);save()}
+ },
+ delIn(id){
+  const x=db.ins.find(v=>v.id===id),i=item(x.itemId);
+  if(i.stock<x.qty)return alert('Không thể hủy: hàng của phiếu này đã được cấp phát, tồn sẽ bị âm.');
+  if(confirm('Hủy phiếu nhập và trừ lại tồn kho?')){i.stock-=x.qty;db.ins=db.ins.filter(v=>v!==x);save()}
+ },
+ delOut(id){
+  const x=db.outs.find(v=>v.id===id);
+  if(confirm('Hủy phiếu xuất và hoàn lại tồn kho?')){x.lines.forEach(l=>item(l.itemId).stock+=l.qty);db.outs=db.outs.filter(v=>v!==x);save()}
+ },
+ printOut(id){
+  const x=db.outs.find(v=>v.id===id);
+  doPrint('PHIẾU XUẤT KHO KIÊM BIÊN BẢN BÀN GIAO VẬT TƯ',
+   `<p>Số: <b>${esc(x.no)}</b> — Ngày xuất: ${esc(dmy(x.date))}</p><p>Người nhận: <b>${esc(x.receiver)}</b></p><p>Đơn vị: ${esc(x.dept)}</p><p>Lý do cấp phát: ${esc(x.reason)}</p>`,
+   ['STT','Mã','Tên vật tư','ĐVT','Số lượng','Đơn giá (đ)','Thành tiền (đ)'],
+   [...x.lines.map((l,k)=>{const i=item(l.itemId);return `<tr><td>${k+1}</td><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${l.qty}</td><td class="n">${num(l.price)}</td><td class="n">${num(l.qty*l.price)}</td></tr>`}),
+   `<tr><td colspan="6"><b>Tổng cộng</b></td><td class="n"><b>${num(x.lines.reduce((s,l)=>s+l.qty*l.price,0))}</b></td></tr>`],
+   ['Người nhận','Thủ kho','Phòng Tổ chức - Hành chính','Ban Giám hiệu']);
+ },
+ printBuy(){
+  let total=0;
+  const rows=[...document.querySelectorAll('[data-buy]')].filter(e=>+e.value>0).map((e,k)=>{const i=item(+e.dataset.buy),t=e.value*i.price;total+=t;return `<tr><td>${k+1}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${i.stock}</td><td class="n">${+e.value}</td><td class="n">${num(i.price)}</td><td class="n">${num(t)}</td></tr>`});
+  if(!rows.length)return alert('Không có vật tư cần đề xuất.');
+  doPrint('PHIẾU ĐỀ XUẤT MUA SẮM VẬT TƯ','<p>Kính gửi: Ban Giám hiệu.</p><p>Phòng Hành chính đề xuất mua bổ sung các vật tư đã đến định mức tồn tối thiểu:</p>',
+   ['STT','Tên vật tư','ĐVT','Tồn','SL đề xuất','Đơn giá dự kiến','Thành tiền (đ)'],
+   [...rows,`<tr><td colspan="6"><b>Tổng dự toán</b></td><td class="n"><b>${num(total)}</b></td></tr>`],
+   ['Người lập phiếu','Phòng Tổ chức - Hành chính','Phòng Kế toán','Ban Giám hiệu']);
+ },
+ printBook(){
+  const {a,b}=book(),c=db.cfg;
+  $('#print').innerHTML=`<style>@page{size:A4 landscape;margin:10mm}#print #bk table{font-size:9pt}</style><div id="bk"><b>${esc(c.boss)}</b><br>${esc(c.school)}<h3>SỔ THEO DÕI VẬT TƯ NĂM ${b.slice(0,4)}</h3><p style="text-align:center">(Từ ngày ${a?dmy(a):'...'} đến ngày ${dmy(b)}) – ĐVT: Đồng</p>${bookHTML()}<p style="text-align:right">Ngày ..... tháng ..... năm ${b.slice(0,4)}</p><div class="sg"><div><b>NGƯỜI LẬP</b><br><br><br><br>${esc(c.maker)}</div><div><b>PHÒNG TỔ CHỨC - HÀNH CHÍNH</b></div></div></div>`;
+  window.print();
+ },
+ async xlsx(){
+  if(!window.ExcelJS)return alert('Cần có Internet để xuất Excel. Hãy kết nối rồi tải lại trang.');
+  const {a,b,rows}=book(),c=db.cfg,wb=new ExcelJS.Workbook(),s=wb.addWorksheet('So vat tu',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToHeight:0}});
+  [5,10,12,12,38,8,12,7,13,7,13,7,13,7,13,10].forEach((w,k)=>s.getColumn(k+1).width=w);
+  const put=(ref,val,bold,mid)=>{if(ref.includes(':'))s.mergeCells(ref);const x=s.getCell(ref.split(':')[0]);x.value=val;x.font={name:'Times New Roman',size:12,bold};x.alignment={horizontal:mid?'center':'left',vertical:'middle',wrapText:true}};
+  put('A1:F1',c.boss);put('A2:F2',c.school,true);put('A4:P4','SỔ THEO DÕI VẬT TƯ NĂM '+b.slice(0,4),true,true);
+  put('A5:P5',`(Từ ngày ${a?dmy(a):'...'} đến ngày ${dmy(b)})`,false,true);put('A6','ĐVT: Đồng');
+  [...HEAD,...GRPS,'Ghi chú'].forEach((t,k)=>{const col=k<7?k:k<11?7+(k-7)*2:15,L=String.fromCharCode(65+col);if(k<7||k===11)put(`${L}7:${L}8`,t,true,true);else{const R=String.fromCharCode(66+col);put(`${L}7:${R}7`,t,true,true);put(L+'8','SL',true,true);put(R+'8','Thành tiền',true,true)}});
+  rows.forEach((r,k)=>{const n=9+k,q=r.q;s.getRow(n).values=[k+1,r.doc,r.dn,r.dx,r.i.name,r.i.unit,r.i.price,...q.flatMap((v,j)=>{const col='HJLN'[j];return [j===3&&!$('#fdept').value?{formula:`H${n}+J${n}-L${n}`,result:v}:v,{formula:`${col}${n}*G${n}`,result:v*r.i.price}]})]});
+  const end=8+rows.length,t=end+1;
+  put(`A${t}:G${t}`,'Tổng cộng',true,true);
+  if(rows.length)[...'HIJKLMNO'].forEach(L=>s.getCell(L+t).value={formula:`SUM(${L}9:${L}${end})`});
+  for(let n=7;n<=t;n++)for(let k=1;k<=16;k++){const x=s.getCell(n,k);x.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};if(n>8){x.font={name:'Times New Roman',bold:n===t};if(k>6&&k<16)x.numFmt='#,##0'}}
+  put(`K${t+2}:P${t+2}`,`Ngày ..... tháng ..... năm ${b.slice(0,4)}`,false,true);
+  put(`B${t+3}:E${t+3}`,'NGƯỜI LẬP',true,true);put(`K${t+3}:P${t+3}`,'PHÒNG TỔ CHỨC - HÀNH CHÍNH',true,true);put(`B${t+7}:E${t+7}`,c.maker,true,true);
+  download(`So_vat_tu_${b}.xlsx`,await wb.xlsx.writeBuffer(),'application/octet-stream');
+ },
+ backup(){download(`sao-luu-vpp-${today()}.json`,JSON.stringify(db,null,1),'application/json')},
+ reset(){if(confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu từ file Excel?')){db=sample();canSave=true;save()}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](+b.dataset.id,b)});
+
+$('#fItem').onsubmit=e=>{
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),id=+v.id;
+ const o={code:v.code.trim(),name:v.name.trim(),unit:v.unit.trim(),min:+v.min,grp:v.grp,price0:+v.price0,vat:+v.vat,price:Math.round(v.price0*(1+v.vat/100))};
+ if(db.items.some(i=>i.id!==id&&i.code.toLowerCase()===o.code.toLowerCase()))return alert('Mã vật tư đã tồn tại.');
+ if(id)Object.assign(item(id),o);else db.items.push({id:uid(),...o,stock:+v.stock||0,since:today()});
+ f.reset();save();
+};
+$('#fItem').onreset=e=>{const f=e.target;f.elements.id.value='';f.elements.stock.disabled=false};
+$('#fIn').oninput=e=>{const f=e.currentTarget;if(e.target.name==='item'&&f.item.value)f.price.value=item(+f.item.value).price;$('#inSum').textContent=money(f.qty.value*f.price.value)};
+$('#fIn').onsubmit=e=>{
+ e.preventDefault();const f=e.target,x={id:uid(),date:f.date.value,doc:f.doc.value,sup:f.sup.value,itemId:+f.item.value,qty:+f.qty.value,price:+f.price.value};
+ db.ins.push(x);item(x.itemId).stock+=x.qty;f.reset();f.date.value=today();$('#inSum').textContent='0 đ';save();alert('Đã nhập kho.');
+};
+$('#fOut').onsubmit=e=>{
+ e.preventDefault();const f=e.target,need={};
+ const lines=[...$('#lines').children].map(r=>{const id=+r.children[0].value,qty=+r.children[1].value;need[id]=(need[id]||0)+qty;return {itemId:id,qty,price:item(id).price}});
+ const over=Object.keys(need).map(Number).filter(id=>need[id]>item(id).stock);
+ if(over.length)return alert('⚠ Vượt quá tồn kho:\n'+over.map(id=>`${item(id).name}: yêu cầu ${need[id]}, tồn ${item(id).stock}`).join('\n'));
+ lines.forEach(l=>item(l.itemId).stock-=l.qty);
+ db.outs.push({id:uid(),no:'PX'+String(++db.seq).padStart(3,'0'),date:f.date.value,dept:f.dept.value.trim(),receiver:f.receiver.value,reason:f.reason.value,lines});
+ f.reset();f.date.value=today();$('#lines').innerHTML='';addLine();save();alert('Đã xuất kho. Bấm "In" ở lịch sử để in phiếu.');
+};
+$('#q').oninput=renderItems;
+['from','to','grp','fdept'].forEach(k=>$('#'+k).onchange=renderReport);
+['boss','school','city','maker'].forEach(k=>$('#'+k).onchange=e=>{db.cfg[k]=e.target.value;save()});
+$('#file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const d=clean(JSON.parse(await file.text()));if(confirm('Ghi đè toàn bộ dữ liệu bằng file này?')){db=d;canSave=true;save();alert('Khôi phục thành công.')}}
+ catch(err){alert('File JSON không hợp lệ.')}
+ e.target.value='';
+};
+
+$('#nav').innerHTML=['Tổng quan','Danh mục','Nhập kho','Xuất kho','Sổ XNT','Dữ liệu'].map((t,i)=>btn('tab',i,t,'t').replace('btn t','')).join('');
+$('#from').value='2026-08-15';$('#to').value=today();
+$('#fIn').date.value=$('#fOut').date.value=today();
+addLine();act.tab(0);render();
+</script>
+</body>
+</html>
