@@ -3,45 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Danh mục web app của tôi</title>
+<title>Cổng ứng dụng công việc</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, Arial, sans-serif; background: #f4f7f6; color: #222; max-width: 640px; margin: 0 auto; padding: 32px 16px; }
-  h1 { text-align: center; margin: 0 0 20px; font-size: 1.6rem; }
-  input { width: 100%; padding: 12px 16px; font-size: 1rem; border: 1px solid #ccd5d3; border-radius: 8px; margin-bottom: 16px; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li { margin-bottom: 12px; }
-  a { display: block; padding: 14px 20px; background: #fff; color: #0066cc; text-decoration: none; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,.1); font-weight: bold; transition: .2s; }
-  a small { display: block; font-weight: normal; opacity: .7; margin-top: 4px; }
-  a:hover, a:focus-visible { background: #0066cc; color: #fff; transform: translateY(-2px); }
-  #status { text-align: center; color: #666; font-size: .9rem; }
+  :root { --bg:#eef1f6; --card:#fff; --ink:#14213d; --muted:#5d6880; --line:#dce1ea; --navy:#12264a; --road:#ffc233; color-scheme:light; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#0d1422; --card:#162036; --ink:#e8edf7; --muted:#9aa6bf; --line:#27344f; --navy:#182a4e; color-scheme:dark; } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Be Vietnam Pro',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  header { background:var(--navy); color:#fff; padding:48px 0 72px; position:relative; }
+  header::after { content:""; position:absolute; left:0; right:0; bottom:18px; height:4px; background:repeating-linear-gradient(90deg,var(--road) 0 36px,transparent 36px 60px); }
+  h1 { font-size:clamp(1.7rem,4vw,2.5rem); letter-spacing:-.02em; line-height:1.25; }
+  header p { color:#c3cde3; margin-top:8px; }
+  .bar { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin:28px 0 20px; }
+  input { flex:1 1 260px; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  #status { color:var(--muted); font-size:.9rem; }
+  ul { list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; padding-bottom:40px; }
+  li[hidden] { display:none; }
+  .app { display:flex; gap:16px; height:100%; padding:20px; background:var(--card); border:1px solid var(--line); border-radius:14px; color:inherit; text-decoration:none; transition:border-color .15s,box-shadow .15s; }
+  .app:hover { border-color:var(--c); box-shadow:0 8px 24px rgba(18,38,74,.14); }
+  :focus-visible { outline:3px solid var(--road); outline-offset:2px; }
+  .icon { flex:none; width:48px; height:48px; border-radius:12px; background:var(--c); color:#fff; display:grid; place-items:center; }
+  .icon svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .app strong { display:block; font-weight:600; font-size:1rem; line-height:1.45; }
+  .app span span { display:block; color:var(--muted); font-size:.85rem; margin-top:6px; }
+  footer { color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding:20px 0 32px; }
 </style>
 </head>
 <body>
+<header><div class="wrap">
+  <h1>Cổng ứng dụng công việc</h1>
+  <p>Chọn công cụ bạn cần để bắt đầu.</p>
+</div></header>
 
-<h1>Danh mục các web app</h1>
-<input id="search" type="search" placeholder="Tìm web app..." aria-label="Tìm web app">
-<ul id="list"></ul>
-<p id="status">Đang tải danh sách...</p>
+<main class="wrap">
+  <div class="bar">
+    <input id="search" type="search" placeholder="Tìm theo tên ứng dụng" aria-label="Tìm ứng dụng">
+    <p id="status" aria-live="polite">Đang tải danh sách...</p>
+  </div>
+  <ul id="list"></ul>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
 
 <script>
-// Tự nhận tên tài khoản và kho từ địa chỉ trang; giá trị sau dấu || dùng khi mở file trên máy
 const onPages = location.hostname.endsWith('.github.io');
 const OWNER = onPages ? location.hostname.split('.')[0] : 'nghminh2027';
 const REPO = (onPages && location.pathname.split('/')[1]) || 'tonghop';
 const CACHE_KEY = 'apps:' + OWNER + '/' + REPO;
+const FALLBACK = ['hosothanhtoan.html','index-hanhchinh.html','index-lichmophong.html',
+  'index-nhienlieus.html','indexgiaoviec1.html','lotto535.html','tkb-cao-dang3.html'];
 
-// Danh sách dự phòng khi không gọi được GitHub
-const FALLBACK = ['hosothanhtoan.html', 'index-hanhchinh.html', 'index-lichmophong.html',
-  'index-nhienlieus.html', 'indexgiaoviec1.html', 'lotto535.html', 'tkb-cao-dang3.html'];
+// Biểu tượng và màu được chọn theo từ khóa trong tên file; app mới không khớp dùng kiểu cuối
+const STYLES = [
+  [/thanhtoan|hoso/i, '#0f766e', 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'],
+  [/hanhchinh/i, '#1d4ed8', 'M5 4h14v16H5zM9 4v16M12 9h4M12 13h4'],
+  [/lichmophong|lichthi/i, '#6d28d9', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4'],
+  [/nhienlieu|xe/i, '#c2410c', 'M5 20V5h9v15M3 20h13M7 8h5v4H7zM14 11h3v6h3V9l-3-3'],
+  [/giaoviec/i, '#be185d', 'M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4'],
+  [/lotto/i, '#a16207', 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z'],
+  [/tkb|thoikhoa/i, '#0369a1', 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16'],
+  [/./, '#475569', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z']
+];
 
 const list = document.getElementById('list');
 const search = document.getElementById('search');
 const statusText = document.getElementById('status');
-
-function readCache() {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; }
-}
+document.getElementById('foot').textContent = `© ${new Date().getFullYear()} ${OWNER}`;
 
 async function getFiles() {
   try {
@@ -53,42 +80,56 @@ async function getFiles() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(files)); } catch (e) {}
     return { files, note: '' };
   } catch (e) {
-    return { files: readCache() || FALLBACK, note: ' (danh sách đã lưu, có thể chưa mới nhất)' };
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (err) {}
+    return { files: saved || FALLBACK, note: ' (danh sách đã lưu, có thể chưa mới nhất)' };
   }
 }
 
-// Lấy tên hiển thị từ thẻ <title> của từng web app
-async function getTitle(file) {
+async function getInfo(file) {
+  let title = file.replace(/\.html?$/i, ''), desc = '';
   try {
     const res = await fetch('./' + encodeURIComponent(file));
     if (res.ok) {
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-      if (doc.title.trim()) return doc.title.trim();
+      title = doc.title.trim() || title;
+      desc = doc.querySelector('meta[name="description"]')?.content.trim() || '';
     }
   } catch (e) {}
-  return file.replace(/\.html?$/i, '');
+  return { file, title, desc };
 }
 
+let total = 0, note = '';
 function filter() {
-  const q = search.value.trim().toLowerCase();
-  for (const li of list.children) li.hidden = !li.textContent.toLowerCase().includes(q);
+  // Bỏ dấu để gõ "lich thi" vẫn tìm được "Lịch Thi"
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const q = plain(search.value.trim());
+  let shown = 0;
+  for (const li of list.children) {
+    li.hidden = !plain(li.textContent + ' ' + li.dataset.file).includes(q);
+    if (!li.hidden) shown++;
+  }
+  statusText.textContent = (q ? (shown ? `Tìm thấy ${shown}/${total} ứng dụng` : 'Không tìm thấy. Thử từ khóa khác.') : `${total} ứng dụng`) + note;
 }
 
 async function main() {
-  const { files, note } = await getFiles();
-  const titles = await Promise.all(files.map(getTitle));
-  files.forEach((file, i) => {
+  const data = await getFiles();
+  const apps = await Promise.all(data.files.map(getInfo));
+  total = apps.length; note = data.note;
+  for (const app of apps) {
+    const [, color, path] = STYLES.find(s => s[0].test(app.file));
     const li = document.createElement('li');
-    const a = document.createElement('a');
-    const small = document.createElement('small');
-    a.href = './' + encodeURIComponent(file);
-    a.textContent = `${i + 1}. ${titles[i]}`;
-    small.textContent = file;
-    a.append(small);
-    li.append(a);
+    li.dataset.file = app.file;
+    li.innerHTML = `<a class="app" style="--c:${color}"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></span><span><strong></strong></span></a>`;
+    li.querySelector('a').href = './' + encodeURIComponent(app.file);
+    li.querySelector('strong').textContent = app.title;
+    if (app.desc) {
+      const d = document.createElement('span');
+      d.textContent = app.desc;
+      li.querySelector('strong').after(d);
+    }
     list.append(li);
-  });
-  statusText.textContent = `Có ${files.length} web app${note}`;
+  }
   filter();
 }
 
